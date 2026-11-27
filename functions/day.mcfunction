@@ -69,17 +69,13 @@ execute if score daytime day matches 24000.. if score rand day matches 751..1000
 execute if score rand day matches 301..550 run fog @a push minecraft:fog_basalt_deltas day
 execute if score rand day matches 551..600 run fog @a push minecraft:fog_crimson_forest day
 # 特殊天气持续效果：雾雨减速，灵力雨加速，雷阵雨周期性召雷。
-# 雷击伤害通过生成 lightning_bolt 并写入其 atk，由自定义战斗系统继续处理。
+# 雷击演出和自定义伤害由脚本结算到同一名被选中的玩家。
 execute if score rand day matches 301..550 run effect @a[m=a] slowness 3 0 true
 execute if score rand day matches 701..750 run effect @a[m=a] speed 3 0 true
 execute if score daytime day matches 24000.. if score rand day matches 401..500 run weather rain 24000
 execute if score daytime day matches 24000.. if score rand day matches 501..550 run weather thunder 24000
 execute if score rand day matches 501..550 run scoreboard players add linght day 1
-execute if score rand day matches 501..550 if score linght day matches 120.. at @r[m=a] run summon lightning_bolt ~ ~ ~
-execute if score rand day matches 501..550 if score linght day matches 120.. as @e[type=lightning_bolt] run scoreboard players operation @s temp = @p hp2hp2
-execute if score rand day matches 501..550 if score linght day matches 120.. as @e[type=lightning_bolt] if score @s temp matches 100..1000 run scoreboard players random @s atk 50 1000
-execute if score rand day matches 501..550 if score linght day matches 120.. as @e[type=lightning_bolt] if score @s atk matches 1000..10000 run scoreboard players random @s atk 500 10000
-execute if score rand day matches 501..550 if score linght day matches 120.. as @e[type=lightning_bolt] if score @s atk matches 10000..100000 run scoreboard players random @s atk 5000 100000
+execute if score rand day matches 501..550 if score linght day matches 120.. as @r[m=a,scores={hp=1..}] at @s run scriptevent gold:storm_strike weather
 execute if score daytime day matches 13000 run tellraw @a {"rawtext":[{"text":"§l[§6玄黄晚报§r§l]§r 夜晚开始了"}]}
 execute if score daytime day matches 24000.. run scoreboard players set daytime day 0
 execute if score linght day matches 120.. run scoreboard players set linght day 0

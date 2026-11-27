@@ -111,118 +111,118 @@ tag @a[tag=tp] add "属性校准"
 #dj=1属性 回蓝(hl)=0 暴击(bj)=2 暴击伤害加成(bs)=10 闪避(sb)=1
 #dj=1属性 攻击(atk)=3 防御(fy)=2
 #练气初期 
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] atk 7
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] hp2 150
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] ll2 150
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] hl 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] hx 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] bj 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] bs 10
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] fy 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=1}] jy2 150
+scoreboard players set @a[tag="属性校准",scores={dj=1}] atk 7
+scoreboard players set @a[tag="属性校准",scores={dj=1}] hp2 150
+scoreboard players set @a[tag="属性校准",scores={dj=1}] ll2 150
+scoreboard players set @a[tag="属性校准",scores={dj=1}] hl 1
+scoreboard players set @a[tag="属性校准",scores={dj=1}] hx 2
+scoreboard players set @a[tag="属性校准",scores={dj=1}] bj 2
+scoreboard players set @a[tag="属性校准",scores={dj=1}] bs 10
+scoreboard players set @a[tag="属性校准",scores={dj=1}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=1}] fy 2
+scoreboard players set @a[tag="属性校准",scores={dj=1}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=1}] jy2 150
 #练气中期
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=2}] atk 12
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] hp2 250
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] ll2 165
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] hx 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] hl 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] bj 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] bs 15
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] fy 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=2}] jy2 200
+scoreboard players set @a[tag="属性校准", scores={dj=2}] atk 12
+scoreboard players set @a[tag="属性校准",scores={dj=2}] hp2 250
+scoreboard players set @a[tag="属性校准",scores={dj=2}] ll2 165
+scoreboard players set @a[tag="属性校准",scores={dj=2}] hx 2
+scoreboard players set @a[tag="属性校准",scores={dj=2}] hl 1
+scoreboard players set @a[tag="属性校准",scores={dj=2}] bj 2
+scoreboard players set @a[tag="属性校准",scores={dj=2}] bs 15
+scoreboard players set @a[tag="属性校准",scores={dj=2}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=2}] fy 3
+scoreboard players set @a[tag="属性校准",scores={dj=2}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=2}] jy2 200
 #练气后期
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=3}] atk 17
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] hp2 350
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] ll2 225
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] hx 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] hl 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] bj 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] bs 20
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] fy 5
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=3}] jy2 600
+scoreboard players set @a[tag="属性校准", scores={dj=3}] atk 17
+scoreboard players set @a[tag="属性校准",scores={dj=3}] hp2 350
+scoreboard players set @a[tag="属性校准",scores={dj=3}] ll2 225
+scoreboard players set @a[tag="属性校准",scores={dj=3}] hx 3
+scoreboard players set @a[tag="属性校准",scores={dj=3}] hl 2
+scoreboard players set @a[tag="属性校准",scores={dj=3}] bj 3
+scoreboard players set @a[tag="属性校准",scores={dj=3}] bs 20
+scoreboard players set @a[tag="属性校准",scores={dj=3}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=3}] fy 5
+scoreboard players set @a[tag="属性校准",scores={dj=3}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=3}] jy2 600
 #练气圆满
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=4}] atk 23
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] hp2 450
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] ll2 300
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] hx 4
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] hl 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] bj 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] bs 25
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] fy 8
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=4}] jy2 2000
+scoreboard players set @a[tag="属性校准", scores={dj=4}] atk 23
+scoreboard players set @a[tag="属性校准",scores={dj=4}] hp2 450
+scoreboard players set @a[tag="属性校准",scores={dj=4}] ll2 300
+scoreboard players set @a[tag="属性校准",scores={dj=4}] hx 4
+scoreboard players set @a[tag="属性校准",scores={dj=4}] hl 2
+scoreboard players set @a[tag="属性校准",scores={dj=4}] bj 3
+scoreboard players set @a[tag="属性校准",scores={dj=4}] bs 25
+scoreboard players set @a[tag="属性校准",scores={dj=4}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=4}] fy 8
+scoreboard players set @a[tag="属性校准",scores={dj=4}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=4}] jy2 2000
 
 
 
 
 #筑基初期-要筑基奇物
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] atk 70
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] hp2 1000
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] ll2 800
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] hx 15
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] hl 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] bj 3
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] bs 30
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] fy 20
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=5}] jy2 2500
+scoreboard players set @a[tag="属性校准",scores={dj=5}] atk 70
+scoreboard players set @a[tag="属性校准",scores={dj=5}] hp2 1000
+scoreboard players set @a[tag="属性校准",scores={dj=5}] ll2 800
+scoreboard players set @a[tag="属性校准",scores={dj=5}] hx 15
+scoreboard players set @a[tag="属性校准",scores={dj=5}] hl 3
+scoreboard players set @a[tag="属性校准",scores={dj=5}] bj 3
+scoreboard players set @a[tag="属性校准",scores={dj=5}] bs 30
+scoreboard players set @a[tag="属性校准",scores={dj=5}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=5}] fy 20
+scoreboard players set @a[tag="属性校准",scores={dj=5}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=5}] jy2 2500
 ##筑基中期
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=6}] atk 105
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] hp2 1500
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] ll2 1000
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] hx 20
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] hl 4
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] bj 4
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] bs 35
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] sb 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] fy 30
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=6}] jy2 3800
+scoreboard players set @a[tag="属性校准", scores={dj=6}] atk 105
+scoreboard players set @a[tag="属性校准",scores={dj=6}] hp2 1500
+scoreboard players set @a[tag="属性校准",scores={dj=6}] ll2 1000
+scoreboard players set @a[tag="属性校准",scores={dj=6}] hx 20
+scoreboard players set @a[tag="属性校准",scores={dj=6}] hl 4
+scoreboard players set @a[tag="属性校准",scores={dj=6}] bj 4
+scoreboard players set @a[tag="属性校准",scores={dj=6}] bs 35
+scoreboard players set @a[tag="属性校准",scores={dj=6}] sb 1
+scoreboard players set @a[tag="属性校准",scores={dj=6}] fy 30
+scoreboard players set @a[tag="属性校准",scores={dj=6}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=6}] jy2 3800
 ##筑基后期
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=7}] atk 140
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] hp2 2000
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] ll2 1200
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] hx 30
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] hl 5
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] bj 4
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] bs 39
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] sb 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] fy 40
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=7}] jy2 6800
+scoreboard players set @a[tag="属性校准", scores={dj=7}] atk 140
+scoreboard players set @a[tag="属性校准",scores={dj=7}] hp2 2000
+scoreboard players set @a[tag="属性校准",scores={dj=7}] ll2 1200
+scoreboard players set @a[tag="属性校准",scores={dj=7}] hx 30
+scoreboard players set @a[tag="属性校准",scores={dj=7}] hl 5
+scoreboard players set @a[tag="属性校准",scores={dj=7}] bj 4
+scoreboard players set @a[tag="属性校准",scores={dj=7}] bs 39
+scoreboard players set @a[tag="属性校准",scores={dj=7}] sb 2
+scoreboard players set @a[tag="属性校准",scores={dj=7}] fy 40
+scoreboard players set @a[tag="属性校准",scores={dj=7}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=7}] jy2 6800
 ##筑基圆满
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] atk 175
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] hp2 2500
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] ll2 1400
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] hx 40
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] hl 6
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] bj 4
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] bs 44
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] sb 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] fy 50
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=8}] jy2 12000
+scoreboard players set @a[tag="属性校准",scores={dj=8}] atk 175
+scoreboard players set @a[tag="属性校准",scores={dj=8}] hp2 2500
+scoreboard players set @a[tag="属性校准",scores={dj=8}] ll2 1400
+scoreboard players set @a[tag="属性校准",scores={dj=8}] hx 40
+scoreboard players set @a[tag="属性校准",scores={dj=8}] hl 6
+scoreboard players set @a[tag="属性校准",scores={dj=8}] bj 4
+scoreboard players set @a[tag="属性校准",scores={dj=8}] bs 44
+scoreboard players set @a[tag="属性校准",scores={dj=8}] sb 2
+scoreboard players set @a[tag="属性校准",scores={dj=8}] fy 50
+scoreboard players set @a[tag="属性校准",scores={dj=8}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=8}] jy2 12000
 
 #金丹初期-要金丹及以上功法
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={dj=9}] atk 100
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] hp2 3500
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] ll2 1000
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] hx 20
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] hl 10
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] bj 5
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] bs 60
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] sb 2
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] fy 30
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] zs 1
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准",scores={dj=9}] jy2 7500
+scoreboard players set @a[tag="属性校准", scores={dj=9}] atk 100
+scoreboard players set @a[tag="属性校准",scores={dj=9}] hp2 3500
+scoreboard players set @a[tag="属性校准",scores={dj=9}] ll2 1000
+scoreboard players set @a[tag="属性校准",scores={dj=9}] hx 20
+scoreboard players set @a[tag="属性校准",scores={dj=9}] hl 10
+scoreboard players set @a[tag="属性校准",scores={dj=9}] bj 5
+scoreboard players set @a[tag="属性校准",scores={dj=9}] bs 60
+scoreboard players set @a[tag="属性校准",scores={dj=9}] sb 2
+scoreboard players set @a[tag="属性校准",scores={dj=9}] fy 30
+scoreboard players set @a[tag="属性校准",scores={dj=9}] zs 1
+scoreboard players set @a[tag="属性校准",scores={dj=9}] jy2 7500
 #元婴 需要洞天
 #化神 需要天之髓
 #合道 需要天地之魄
@@ -232,97 +232,97 @@ execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属
 # tdqw 提供永久额外属性；筑基后每次属性校准都会重新叠加。
 # 这里用 add/set 叠加到基础属性上，所以必须放在境界基础属性表之后。
 #虬龙枝
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hp2 500
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=1}] ll2 100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hx 20
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hl 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hp2 500
+scoreboard players add @a[tag="属性校准", scores={tdqw=1}] ll2 100
+scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hx 20
+scoreboard players add @a[tag="属性校准", scores={tdqw=1}] hl 10
 #锈剑道玄
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=2}] fy 20
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=2}] atk 20
-execute if entity @a[tag="属性校准"]  run scoreboard players set @a[tag="属性校准", scores={tdqw=2}] xx 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=2}] fy 20
+scoreboard players add @a[tag="属性校准", scores={tdqw=2}] atk 20
+scoreboard players set @a[tag="属性校准", scores={tdqw=2}] xx 10
 #天煞剑意
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hp2 -100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] ll2 -100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hx -5
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hl -1
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] atk 100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] bj 20
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=3}] bs 99
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hp2 -100
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] ll2 -100
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hx -5
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] hl -1
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] atk 100
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] bj 20
+scoreboard players add @a[tag="属性校准", scores={tdqw=3}] bs 99
 #附魔金苹果
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hp2 100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=4}] ll2 100
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hx 30
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hl 15
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=4}] fy 30
+scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hp2 100
+scoreboard players add @a[tag="属性校准", scores={tdqw=4}] ll2 100
+scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hx 30
+scoreboard players add @a[tag="属性校准", scores={tdqw=4}] hl 15
+scoreboard players add @a[tag="属性校准", scores={tdqw=4}] fy 30
 #不眠瞳
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=5}] hp2 500
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=5}] ll2 300
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=5}] hl 25
+scoreboard players add @a[tag="属性校准", scores={tdqw=5}] hp2 500
+scoreboard players add @a[tag="属性校准", scores={tdqw=5}] ll2 300
+scoreboard players add @a[tag="属性校准", scores={tdqw=5}] hl 25
 #沧海珠
-execute if entity @a[tag="属性校准"]  run scoreboard players add @a[tag="属性校准", scores={tdqw=6}] ll2 1333
+scoreboard players add @a[tag="属性校准", scores={tdqw=6}] ll2 1333
 #青藤心露
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=7}] hp2 600
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=7}] hx 50
+scoreboard players add @a[tag="属性校准", scores={tdqw=7}] hp2 600
+scoreboard players add @a[tag="属性校准", scores={tdqw=7}] hx 50
 #血眼
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=8}] hp2 666
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=8}] atk 66
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=8}] xx 6
+scoreboard players add @a[tag="属性校准", scores={tdqw=8}] hp2 666
+scoreboard players add @a[tag="属性校准", scores={tdqw=8}] atk 66
+scoreboard players add @a[tag="属性校准", scores={tdqw=8}] xx 6
 #苹果
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hp2 1110
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=9}] fy 11
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hx 11
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hl 11
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hx 1
+scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hp2 1110
+scoreboard players add @a[tag="属性校准", scores={tdqw=9}] fy 11
+scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hx 11
+scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hl 11
+scoreboard players add @a[tag="属性校准", scores={tdqw=9}] hx 1
 #飘零梅（原hx100/zs50过高，下调回血与特殊属性）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=11}] hp2 -300
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=11}] bs 70
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=11}] hx 10
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=11}] zs 20
+scoreboard players add @a[tag="属性校准", scores={tdqw=11}] hp2 -300
+scoreboard players add @a[tag="属性校准", scores={tdqw=11}] bs 70
+scoreboard players add @a[tag="属性校准", scores={tdqw=11}] hx 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=11}] zs 20
 
 #烬海遗骨（原hp2 700/zs90超标，下调生命与特殊属性，保留防御惩罚）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=12}] hp2 400
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=12}] zs 40
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=12}] bj 15
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=12}] fy -25
+scoreboard players add @a[tag="属性校准", scores={tdqw=12}] hp2 400
+scoreboard players add @a[tag="属性校准", scores={tdqw=12}] zs 40
+scoreboard players add @a[tag="属性校准", scores={tdqw=12}] bj 15
+scoreboard players add @a[tag="属性校准", scores={tdqw=12}] fy -25
 
 #无相天章（原ll2 600/hl60/sb5过强，大幅下调灵力与特殊机制，保留攻击惩罚）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=13}] ll2 300
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=13}] hl 15
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=13}] sb 5
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=13}] atk -20
+scoreboard players add @a[tag="属性校准", scores={tdqw=13}] ll2 300
+scoreboard players add @a[tag="属性校准", scores={tdqw=13}] hl 15
+scoreboard players add @a[tag="属性校准", scores={tdqw=13}] sb 5
+scoreboard players add @a[tag="属性校准", scores={tdqw=13}] atk -20
 
 #赤曜古藤（原hx80/xx15偏高，下调回血与吸血，保留生命惩罚）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=14}] atk 30
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=14}] hx 25
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=14}] xx 10
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=14}] hp2 -400
+scoreboard players add @a[tag="属性校准", scores={tdqw=14}] atk 30
+scoreboard players add @a[tag="属性校准", scores={tdqw=14}] hx 25
+scoreboard players add @a[tag="属性校准", scores={tdqw=14}] xx 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=14}] hp2 -400
 
 #听潮玉简（原hp2 300/ll2 200略高，小幅下调双资源）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=15}] hp2 650
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=15}] ll2 120
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=15}] hl 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=15}] hp2 650
+scoreboard players add @a[tag="属性校准", scores={tdqw=15}] ll2 120
+scoreboard players add @a[tag="属性校准", scores={tdqw=15}] hl 10
 
 #山川百脉阵图（原ll2 500/hl50严重超标，大幅下调灵力相关属性）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=16}] fy 10
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=16}] ll2 200
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=16}] hl 20
+scoreboard players add @a[tag="属性校准", scores={tdqw=16}] fy 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=16}] ll2 200
+scoreboard players add @a[tag="属性校准", scores={tdqw=16}] hl 20
 
 #烈炎羽（原bs66过高，下调爆发属性，保留生命惩罚）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=17}] atk 91
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=17}] zs 10
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=17}] bs 30
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=17}] hp2 -400
+scoreboard players add @a[tag="属性校准", scores={tdqw=17}] atk 91
+scoreboard players add @a[tag="属性校准", scores={tdqw=17}] zs 10
+scoreboard players add @a[tag="属性校准", scores={tdqw=17}] bs 30
+scoreboard players add @a[tag="属性校准", scores={tdqw=17}] hp2 -400
 
 #行云碑（原hp2 800/fy100双高，下调生命与防御）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=18}] hp2 450
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=18}] fy 75
+scoreboard players add @a[tag="属性校准", scores={tdqw=18}] hp2 450
+scoreboard players add @a[tag="属性校准", scores={tdqw=18}] fy 75
 
 #灵怒火（原bj50偏高，下调暴击相关属性，保留防御惩罚）
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=19}] atk 60
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=19}] hx -5
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=19}] bj 35
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=19}] bs 50
-execute if entity @a[tag="属性校准"] run scoreboard players add @a[tag="属性校准", scores={tdqw=19}] fy -30
+scoreboard players add @a[tag="属性校准", scores={tdqw=19}] atk 60
+scoreboard players add @a[tag="属性校准", scores={tdqw=19}] hx -5
+scoreboard players add @a[tag="属性校准", scores={tdqw=19}] bj 35
+scoreboard players add @a[tag="属性校准", scores={tdqw=19}] bs 50
+scoreboard players add @a[tag="属性校准", scores={tdqw=19}] fy -30
 
 
 

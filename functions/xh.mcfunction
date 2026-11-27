@@ -4,8 +4,8 @@
 # gw：怪物属性和掉落初始化。
 # 执行顺序很重要：
 # 1. 先推进计时和日期，再刷新怪物属性。
-# 2. 再跑 hxxt 处理本 tick 攻击/受击，把伤害写入 hp。
-# 3. 再处理突破、属性校准、最终属性刷新和面板显示。
+# 2. 战斗由 scripts/main.js 监听命中事件，直接写入 hp。
+# 3. 处理突破、属性校准、最终属性刷新和面板显示。
 # 4. 最后清理计时器，避免下一轮重复触发。
 scoreboard players add "tick" tick 1
 scoreboard players add "10" tick 1 
@@ -21,8 +21,7 @@ scoreboard players set @a[scores={rsa=0}] rsa 1
 
 
 function gw 
-#攻击受击计算-hhxt核心系统
-function hxxt
+execute if score "tick" tick matches 19 run clear @a[tag=!op] bamboo 0
 execute if entity @a[tag=tpsj] run function tpsj
 # tp 表示已经通过突破试炼，或低境界直接突破；属性校准表示需要重新套用境界/功法/奇物属性。
 
@@ -100,8 +99,8 @@ execute if score "tick" tick matches 19 as @a[scores={kshxt=1..}] run scoreboard
 execute if score "tick" tick matches 19 as @a[scores={kshlt=1..}] run scoreboard players add @s kshlt -1
 execute if score "tick" tick matches 19 as @a[scores={ksfyt=1..}] run scoreboard players add @s ksfyt -1
 execute if score "tick" tick matches 19 as @a[scores={ksatkt=1..}] run scoreboard players add @s ksatkt -1
-execute if score "tick" tick matches 19 as @a[scores={ksfyt=0,ksfy=1..}] run scoreboard players set @s ksfyt 0
-execute if score "tick" tick matches 19 as @a[scores={ksatkt=0,ksatk=1..}] run scoreboard players set @s ksatkt 0
+execute if score "tick" tick matches 19 as @a[scores={ksfyt=0,ksfy=1..}] run scoreboard players set @s ksfy 0
+execute if score "tick" tick matches 19 as @a[scores={ksatkt=0,ksatk=1..}] run scoreboard players set @s ksatk 0
 execute if score "tick" tick matches 19 as @a[scores={kshxt=0,kshx=1..}] run scoreboard players set @s kshx 0
 execute if score "tick" tick matches 19 as @a[scores={kshlt=0,kshl=1..}] run scoreboard players set @s kshl 0
 #怪物的回血回蓝
@@ -123,7 +122,7 @@ execute if score "tick" tick matches 19 if score "5s" tick matches 3.. if score 
 
 # 剧情与任务轮询：只在固定 tick 检查，减少每 tick 压力。
 execute if score "tick" tick matches 5 if entity @a[tag=jq] run function jq/jq
-execute if score "tick" tick matches 7 if entity @a[tag=rwcx] as @a[tag=rwcx] run function rw/rw
+execute if score "tick" tick matches 7 as @a[tag=rwcx] run function rw/rw
 execute if score "tick" tick matches 8 as @a[hasitem={item=cookie,data=10,quantity=1..50,location=slot.weapon.mainhand}] run replaceitem entity @s slot.weapon.mainhand 0 cookie 64 10 {"item_lock":{"mode":"lock_in_inventory"}}
 #限制经验1.5倍
 # 防止当前修为 jy 超过下一境界需求 jy2 的 1.5 倍，避免一次性跳太多进度。
@@ -133,8 +132,8 @@ execute if score "10" tick matches 10 as @a run scoreboard players operation @s 
 execute if score "10" tick matches 10 as @a run scoreboard players operation @s jy < @s tempb
 execute if score "10" tick matches 10 as @a[rx=88] run replaceitem entity @s slot.inventory 26 ominous_bottle 1 1 {"item_lock":{"mode":"lock_in_slot"}}
 execute if score "10" tick matches 10 as @a[rxm=89] run replaceitem entity @s slot.inventory 26 air 
-# wqjx 是缴械倒计时，由 hxxt 读取并限制武器显示/攻击。
-execute if score "tick" tick matches 19 if entity @a[scores={wqjx=1..}] as @a[scores={wqjx=1..}] run scoreboard players add @s wqjx -1
+# wqjx 是缴械倒计时，战斗脚本读取它来限制武器显示和攻击。
+execute if score "tick" tick matches 19 as @a[scores={wqjx=1..}] run scoreboard players add @s wqjx -1
 #rw
 # execute if score "10" tick matches 2 as @a[scores={rw=2,rwa=3},hasitem={item=element_1}] run tag @s add rw 
 # execute if score "10" tick matches 2 as @a[scores={rw=2,rwa=3},hasitem={item=element_1}] run tellraw @s {"rawtext":[{"text":"§a§l任务§r§f: §a§l任务§r§f完成！请提交任务"}]}
@@ -156,7 +155,7 @@ execute as @e[tag=wy] at @s run tp @s ~~~~~
 
 #xz
 # 特殊场景机关与持续实体逻辑。
-execute if entity @e[tag=yuanhu] as @e[tag=yuanhu] at @s facing entity @e[tag=yuanxing,c=1] feet run tp ^0.34^^0.03
+execute as @e[tag=yuanhu] at @s facing entity @e[tag=yuanxing,c=1] feet run tp ^0.34^^0.03
 execute if entity @a[tag=jq9] run kill @e[type=minecraft:arrow,x=142,y=58,z=119,r=100,tag=!a]
 #cyy
 execute if score "cyy" day matches 1.. run function ld/cyy
@@ -179,9 +178,6 @@ execute if score "10" tick matches 10.. run scoreboard players set "10" tick 0
 
 # 雪球菜单
 function cd
-
-#灵力枪
-function dyq
 
 #npc交流
 function jqnpc

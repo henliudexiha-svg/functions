@@ -18,7 +18,7 @@ gamerule randomtickspeed 0
 # 命名习惯：
 # 基础值：atk/fy/hp2/ll2 等。
 # 装备或附加值：atka/fya/hp2a/ll2a 等带 a 后缀。
-# 最终结算值：atkatk/fyfy/hp2hp2/ll2ll2 等双写字段，由 sxjs.mcfunction 每秒刷新。
+# 最终结算值：atkatk/fyfy/hp2hp2/ll2ll2 等字段由战斗脚本或 sxjs.mcfunction 刷新。
 # ls   灵石           | hp   当前血量      | hp2  血上限
 # atk  攻击           | fy   防御         | atkjc   攻击加成
 # atkjm 攻击减免      | sb   闪避率       | mz      命中
@@ -136,7 +136,7 @@ scoreboard objectives add hla dummy
 scoreboard objectives add hxa dummy
 
 # 战斗相关
-# sskx 是“本次应受伤害”，由 hxxt/tpsj 写入，扣血后会被重置。
+# sskx 保存待处理的雷劫伤害，战斗脚本读取后清零。
 # 受伤扣血
 scoreboard objectives add sskx dummy  
 

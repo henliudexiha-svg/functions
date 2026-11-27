@@ -11,7 +11,7 @@
     "components": {
       "minecraft:icon": "flower_cornflower",
       "minecraft:display_name": {
-        "value": "§r§f§l[§gD§f] §f§9灵力§f花\n\n灵力花，盛产于§a木属性§f洞天\n是做丹药的重要材料\n§2可以直接作为丹药吃\n\n§r§7饮食后：§9\n+40  灵力\n§4-5   生命"
+        "value": "§r§f§l[§gD§f] §f§9灵力§f花\n\n灵力花，盛产于§a木属性§f洞天\n是做丹药的重要材料\n§2可以直接作为丹药吃\n\n§r§7饮食后：§9\n+40  灵力\n§4-4   生命"
       },
       "minecraft:max_stack_size": 64,
       "minecraft:glint": true,
