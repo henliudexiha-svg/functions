@@ -58,12 +58,12 @@ execute as @a[scores={xwa=1..,zq=..99}] run scoreboard players operation @s xwa 
 
 execute as @a[scores={xwa=1..,zq=..99}] run titleraw @s title {"rawtext":[{"text":"\n\n\n\n                §e§l瘴气-"},{"score":{"name":"*","objective":"xwa"}}]}
 execute as @a[scores={xwa=1..,zq=..99}] run scoreboard players operation @s zq += @s xwa
-execute as @a[scores={xwa=1..}] at @s run playsound item.trident.thunder @s ~~~ 5 2 5
+# 修为和灵石增长的音效由 bhsx 统一播放，这里只对不走 bhsx 的瘴气祛除播放音效。
+execute as @a[scores={xwa=1..,zq=..99}] at @s run playsound item.trident.thunder @s ~~~ 5 2 5
 execute as @a[scores={xwa=1..,zq=100..}] run scoreboard players operation @s jy += @s xwa
 execute as @a[scores={xwa=1..}] run scoreboard players set @s xwa 0
 
 execute as @a[scores={lsa=1..}] run titleraw @s title {"rawtext":[{"text":"\n\n\n\n                §b§l灵石+"},{"score":{"name":"*","objective":"lsa"}}]}
-execute as @a[scores={lsa=1..}] at @s run playsound item.trident.thunder @s ~~~ 5 2 5
 execute as @a[scores={lsa=1..}] run scoreboard players operation @s ls += @s lsa
 execute as @a[scores={lsa=1..}] run scoreboard players set @s lsa 0
 

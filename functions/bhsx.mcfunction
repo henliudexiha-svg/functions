@@ -1,5 +1,4 @@
 execute as @a run scoreboard players operation @s ls1 -= @s ls
-scoreboard players set "-1" sum -1
 execute as @a run scoreboard players operation @s ls1 *= "-1" sum
 execute as @a[scores={ls1=..-1}] at @s run playsound random.anvil_land @s ~ ~ ~ 1 1.5
 execute as @a[scores={ls1=1..}] at @s run playsound note.chime @s ~ ~ ~ 1 1.3
