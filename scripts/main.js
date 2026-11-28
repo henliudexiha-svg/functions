@@ -4,7 +4,7 @@ import {
   brokenTridentSource, confirmRangedLaunch, DISPLAY_SLOT, equippedWeapon, equipmentKeys, isHoldingDisplay, isRangedDisplay, matchesRangedDisplay,
   migrateRangedSlot, nativeRangedWeapon, refreshDisplay, syncMeleeDisplay, syncRangedDisplayState, wasMeleeDisplayBroken,
 } from "./equipment.js";
-import { equipmentScore } from "./equipment-stats.js";
+import { createEquipmentScoreReader, equipmentScore } from "./equipment-stats.js";
 import { readScore, score, setScore } from "./scoreboard.js";
 import { techniqueLabel, treasureLabel } from "./cultivation-display.js";
 import { playWeaponEffects } from "./weapon-effects.js";
@@ -18,6 +18,7 @@ import { showUsfHurt } from "./usf-menu.js";
 /** @typedef {import("@minecraft/server").Vector3} Vector */
 /** @typedef {import("@minecraft/server").ItemStack} Stack */
 /** @typedef {import("./combat-rules.js").AttackStats} AttackStats */
+/** @typedef {import("./equipment-stats.js").EquipmentScoreReader} EquipmentScoreReader */
 /** @typedef {import("./weapons.js").Weapon} Weapon */
 /** @typedef {{ player: Player, stats: AttackStats, origin: Vector, direction: Vector,
  *   dimension: import("@minecraft/server").Dimension, distance: number, flintlock: boolean,
@@ -54,19 +55,19 @@ function isNativeSpear(typeId) {
   return typeId.startsWith("minecraft:") && typeId.endsWith("_spear");
 }
 
-/** @param {Entity} entity @param {readonly string[]} [keys] */
-function maxHealth(entity, keys) {
+/** @param {Entity} entity @param {readonly string[]} [keys] @param {EquipmentScoreReader} [readEquipment] */
+function maxHealth(entity, keys, readEquipment = equipmentScore) {
   if (!isPlayer(entity)) return score(entity, "hp2");
   const base = readScore(entity, "hp2");
   if (base === undefined) return score(entity, "hp2hp2");
-  return Math.max(1, Math.min(2147483647, base + score(entity, "hp2a") + equipmentScore(keys ?? equipmentKeys(entity), "health")));
+  return Math.max(1, Math.min(2147483647, base + score(entity, "hp2a") + readEquipment(keys ?? equipmentKeys(entity), "health")));
 }
 
-/** @param {Player} player @param {readonly string[]} [keys] */
-function maxMana(player, keys) {
+/** @param {Player} player @param {readonly string[]} [keys] @param {EquipmentScoreReader} [readEquipment] */
+function maxMana(player, keys, readEquipment = equipmentScore) {
   const base = readScore(player, "ll2");
   if (base === undefined) return readScore(player, "ll2ll2");
-  return Math.max(0, Math.min(2147483647, base + score(player, "ll2a") + equipmentScore(keys ?? equipmentKeys(player), "mana")));
+  return Math.max(0, Math.min(2147483647, base + score(player, "ll2a") + readEquipment(keys ?? equipmentKeys(player), "mana")));
 }
 
 /** @param {Entity} entity */
@@ -84,35 +85,37 @@ function canHit(attacker, target) {
     && (!isPlayer(attacker) || world.gameRules.pvp);
 }
 
-/** @param {Entity} attacker @param {Weapon} [weapon] @param {readonly string[]} [keys] @returns {AttackStats} */
-function attackStats(attacker, weapon, keys) {
+/** @param {Entity} attacker @param {Weapon} [weapon] @param {readonly string[]} [keys]
+ * @param {EquipmentScoreReader} [readEquipment] @returns {AttackStats} */
+function attackStats(attacker, weapon, keys, readEquipment = equipmentScore) {
   const player = isPlayer(attacker);
   const equipped = keys ?? (player ? equipmentKeys(attacker, weapon) : []);
-  const bonus = equipmentScore(equipped, "attack");
+  const bonus = readEquipment(equipped, "attack");
   const buff = player && score(attacker, "ksatkt") > 0 ? score(attacker, "ksatk") : 0;
   return {
     attack: weapon?.skill === "flintlock" ? bonus : score(attacker, "atk") + bonus + buff,
-    accuracy: score(attacker, "mz") + (player ? score(attacker, "mza") + equipmentScore(equipped, "accuracy") : 0),
-    criticalChance: score(attacker, "bj") + (player ? score(attacker, "bja") + equipmentScore(equipped, "criticalChance") : 0),
-    criticalDamage: score(attacker, "bs") + (player ? score(attacker, "bsa") + equipmentScore(equipped, "criticalDamage") : 0),
+    accuracy: score(attacker, "mz") + (player ? score(attacker, "mza") + readEquipment(equipped, "accuracy") : 0),
+    criticalChance: score(attacker, "bj") + (player ? score(attacker, "bja") + readEquipment(equipped, "criticalChance") : 0),
+    criticalDamage: score(attacker, "bs") + (player ? score(attacker, "bsa") + readEquipment(equipped, "criticalDamage") : 0),
     trueDamage: score(attacker, "zs") + (player ? score(attacker, "zsa") : 0),
-    lifeSteal: player ? score(attacker, "xx") + equipmentScore(equipped, "lifeSteal") : 0,
+    lifeSteal: player ? score(attacker, "xx") + readEquipment(equipped, "lifeSteal") : 0,
   };
 }
 
-/** @param {Entity} target @param {readonly string[]} [keys] @returns {import("./combat-rules.js").DefenseStats} */
-function defenseStats(target, keys) {
+/** @param {Entity} target @param {readonly string[]} [keys] @param {EquipmentScoreReader} [readEquipment]
+ * @returns {import("./combat-rules.js").DefenseStats} */
+function defenseStats(target, keys, readEquipment = equipmentScore) {
   const player = isPlayer(target);
   const equipped = keys ?? (player ? equipmentKeys(target) : []);
   const buff = player && score(target, "ksfyt") > 0 ? score(target, "ksfy") : 0;
   return {
-    defense: player ? score(target, "fy") + equipmentScore(equipped, "defense") + buff
+    defense: player ? score(target, "fy") + readEquipment(equipped, "defense") + buff
       : readScore(target, "fy") ?? score(target, "fyfy"),
-    evasion: score(target, "sb") + (player ? score(target, "sba") + equipmentScore(equipped, "evasion") : 0),
+    evasion: score(target, "sb") + (player ? score(target, "sba") + readEquipment(equipped, "evasion") : 0),
     shield: score(target, "shxs"),
     mitigation: score(target, "atkjm"),
-    criticalResistance: score(target, "mb") + equipmentScore(equipped, "criticalResistance"),
-    criticalDamageReduction: score(target, "bsjm") + equipmentScore(equipped, "criticalDamageReduction"),
+    criticalResistance: score(target, "mb") + readEquipment(equipped, "criticalResistance"),
+    criticalDamageReduction: score(target, "bsjm") + readEquipment(equipped, "criticalDamageReduction"),
   };
 }
 
@@ -443,8 +446,8 @@ function protectNativeHealth(entity) {
   }
 }
 
-/** @param {Player} player */
-function syncPlayer(player) {
+/** @param {Player} player @param {EquipmentScoreReader} [readEquipment] */
+function syncPlayer(player, readEquipment = createEquipmentScoreReader()) {
   if (!isAlive(player)) return;
   protectNativeHealth(player);
   const weakness = player.getEffect("minecraft:weakness");
@@ -456,10 +459,10 @@ function syncPlayer(player) {
   const disarmed = score(player, "wqjx") > 0;
   refreshDisplay(player, gear, trial, disarmed);
   const keys = equipmentKeys(player, gear.weapon);
-  const attack = attackStats(player, gear.weapon, keys);
-  const defense = defenseStats(player, keys);
-  const health = maxHealth(player, keys);
-  const mana = maxMana(player, keys);
+  const attack = attackStats(player, gear.weapon, keys, readEquipment);
+  const defense = defenseStats(player, keys, readEquipment);
+  const health = maxHealth(player, keys, readEquipment);
+  const mana = maxMana(player, keys, readEquipment);
   if (health > 0) {
     setScore(player, "hp2hp2", health);
     if (score(player, "hp") > health) setScore(player, "hp", health);
@@ -469,8 +472,8 @@ function syncPlayer(player) {
     if (score(player, "ll") > mana) setScore(player, "ll", mana);
   }
   setScore(player, "wqlx", disarmed && !trial ? 99 : gear.weapon.type);
-  setScore(player, "atka", equipmentScore(keys, "attack"));
-  setScore(player, "fya", equipmentScore(keys, "defense"));
+  setScore(player, "atka", readEquipment(keys, "attack"));
+  setScore(player, "fya", readEquipment(keys, "defense"));
   setScore(player, "atkatk", attack.attack);
   setScore(player, "fyfy", defense.defense);
   setScore(player, "xxxx", attack.lifeSteal);
@@ -657,7 +660,8 @@ world.afterEvents.playerHotbarSelectedSlotChange.subscribe(({ player, newSlotSel
 });
 system.runInterval(moveShots, 1);
 system.runInterval(() => {
-  for (const player of world.getPlayers()) syncPlayer(player);
+  const readEquipment = createEquipmentScoreReader();
+  for (const player of world.getPlayers()) syncPlayer(player, readEquipment);
 }, 5);
 system.runInterval(() => {
   if (!world.scoreboard.getObjective("hp")) return;

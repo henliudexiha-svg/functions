@@ -1,4 +1,4 @@
-import { world } from "@minecraft/server";
+import { ScoreboardIdentityType, world } from "@minecraft/server";
 
 const attributes = /** @type {const} */ ({
   attack: ["wqatk", "defaultAttack", "装备攻击力"],
@@ -16,6 +16,7 @@ const attributes = /** @type {const} */ ({
 
 /** @typedef {keyof typeof attributes} EquipmentAttribute */
 /** @typedef {Partial<Record<(typeof attributes)[EquipmentAttribute][1], number>>} EquipmentDefaults */
+/** @typedef {(keys: readonly string[], attribute: EquipmentAttribute) => number} EquipmentScoreReader */
 
 export function initializeEquipmentScores() {
   for (const [id, , name] of Object.values(attributes)) {
@@ -62,9 +63,37 @@ export function seedEquipmentScores(key, defaults) {
   }
 }
 
-/** @param {readonly string[]} keys @param {EquipmentAttribute} attribute */
+/** @param {EquipmentAttribute} attribute */
+function readEquipmentScores(attribute) {
+  const objective = world.scoreboard.getObjective(attributes[attribute][0]);
+  /** @type {Map<string, number>} */
+  const scores = new Map();
+  if (objective) {
+    for (const { participant, score } of objective.getScores()) {
+      if (participant.type === ScoreboardIdentityType.FakePlayer) scores.set(participant.displayName, score);
+    }
+  }
+  return scores;
+}
+
+/** @type {EquipmentScoreReader} */
 export function equipmentScore(keys, attribute) {
   if (!keys.length) return 0;
-  const objective = world.scoreboard.getObjective(attributes[attribute][0]);
-  return objective ? keys.reduce((total, key) => total + (readEquipmentScore(objective, key) ?? 0), 0) : 0;
+  const scores = readEquipmentScores(attribute);
+  return keys.reduce((total, key) => total + (scores.get(key) ?? 0), 0);
+}
+
+/** @returns {EquipmentScoreReader} */
+export function createEquipmentScoreReader() {
+  /** @type {Map<EquipmentAttribute, Map<string, number>>} */
+  const attributesRead = new Map();
+  return (keys, attribute) => {
+    if (!keys.length) return 0;
+    let scores = attributesRead.get(attribute);
+    if (!scores) {
+      scores = readEquipmentScores(attribute);
+      attributesRead.set(attribute, scores);
+    }
+    return keys.reduce((total, key) => total + (scores.get(key) ?? 0), 0);
+  };
 }

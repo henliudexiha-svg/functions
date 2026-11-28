@@ -30,8 +30,8 @@ execute as @a[scores={cd=4},rx=-85] run tag @s add 属性校准
 execute as @a[scores={cd=4},rx=-85] run title @s actionbar 已完成校准
 execute as @a[scores={cd=4},rx=-85] run scoreboard players reset @s cd
 
-#雪球固定在9号物品栏，jqnpc为检测npc，详情看jqnpc.mcfunction
-execute as @a[tag=!jqnpc] run replaceitem entity @s slot.hotbar 8 minecraft:snowball 6 1 {"item_lock": { "mode": "lock_in_slot" } }
+# 雪球固定在热栏第九格。物品已补满时跳过写入。
+execute as @a[tag=!jqnpc] unless entity @s[hasitem={item=minecraft:snowball,data=1,quantity=6,location=slot.hotbar,slot=8}] run replaceitem entity @s slot.hotbar 8 minecraft:snowball 6 1 {"item_lock": { "mode": "lock_in_slot" } }
 
 
 execute as @a[scores={cd=1..},rxm=85] run title @s actionbar 菜单已关闭

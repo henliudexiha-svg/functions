@@ -48,15 +48,15 @@ execute if score "gfrs_recalc" rs matches 2 run scoreboard players set "gfrs_rec
 # 每 tick 只取一名未处理玩家，将他的 gf 与所有在线玩家比较。
 # 开销只与在线人数有关，不受功法编号和功法总数影响。
 execute if score "gfrs_recalc" rs matches 1 if entity @a[tag=!gfrs_done] run tag @a[tag=!gfrs_done,c=1] add gfrs_current
-execute as @a[scores={gf=1..}] if score "gfrs_recalc" rs matches 1 if entity @a[tag=gfrs_current] if score @s gf = @a[tag=gfrs_current,c=1] gf run scoreboard players add @s gfrst 1
+execute if score "gfrs_recalc" rs matches 1 if entity @a[tag=gfrs_current] as @a[scores={gf=1..}] if score @s gf = @a[tag=gfrs_current,c=1] gf run scoreboard players add @s gfrst 1
 execute if score "gfrs_recalc" rs matches 1 run tag @a[tag=gfrs_current] add gfrs_done
 execute if score "gfrs_recalc" rs matches 1 run tag @a[tag=gfrs_current] remove gfrs_current
 
 # 所有在线玩家处理完后，未修功法者保持 1，然后一次性写回正式分数。
 execute if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] run scoreboard players set @a[scores={gfrst=..0}] gfrst 1
 # 新旧同修人数不同时，说明该玩家的功法属性分摊发生变化，需要刷新属性。
-execute as @a if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] unless score @s gfrs = @s gfrst run tag @s add "法不可同修"
-execute as @a if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] run scoreboard players operation @s gfrs = @s gfrst
+execute if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] as @a unless score @s gfrs = @s gfrst run tag @s add "法不可同修"
+execute if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] as @a run scoreboard players operation @s gfrs = @s gfrst
 execute if score "gfrs_recalc" rs matches 1 unless entity @a[tag=!gfrs_done] run scoreboard players set "gfrs_recalc" rs 0
 execute if score "gfrs_recalc" rs matches 0 run tag @a[tag=gfrs_done] remove gfrs_done
 execute if score "gfrs_recalc" rs matches 0 run tag @a[tag=gfrs_current] remove gfrs_current
@@ -184,6 +184,7 @@ function jqnpc
 
 function bhsx
 
-function sdgm
+execute if entity @a[scores={gm=1..},c=1] run function sdgm
 
-function cs
+# 任意已有的 cs 分数都要交给出售函数处理，随后由它清除。
+execute if entity @a[scores={cs=-2147483648..},c=1] run function cs
