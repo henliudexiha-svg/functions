@@ -6,7 +6,7 @@ import {
 } from "./equipment.js";
 import { createEquipmentScoreReader, equipmentScore } from "./equipment-stats.js";
 import { readScore, score, setScore } from "./scoreboard.js";
-import { techniqueLabel, treasureLabel } from "./cultivation-display.js";
+import { showPersonalInfo, techniqueLabel, treasureLabel } from "./cultivation-display.js";
 import { playWeaponEffects } from "./weapon-effects.js";
 import { FISHING_ROD, isWeaponProjectile, TRIDENT } from "./weapons.js";
 import "./commands.js";
@@ -483,6 +483,9 @@ function syncPlayer(player, readEquipment = createEquipmentScoreReader()) {
   setScore(player, "sbsb", defense.evasion);
   setScore(player, "mbmb", defense.criticalResistance ?? 0);
   setScore(player, "bsjmbsjm", defense.criticalDamageReduction ?? 0);
+  if (!trial && score(player, "xqcd") === 1 && score(player, "cd") <= 0) {
+    showPersonalInfo(player, keys, readEquipment);
+  }
 }
 
 world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: attacker, hitEntity: target }) => {
