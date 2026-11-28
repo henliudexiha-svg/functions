@@ -1,1 +1,1259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玄黄纪元 · 物品可视化编辑器</title>
+  <style>
+:root {
+  --bg: #0f1219;
+  --panel: #171c26;
+  --panel-alt: #1e2533;
+  --border: #2a3346;
+  --text: #e6edf7;
+  --muted: #8b98b2;
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --danger: #f87171;
+  --success: #4ade80;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .logo {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #38bdf8, #818cf8);
+  color: #0b1020; font-size: 20px; font-weight: 700;
+}
+.brand h1 { margin: 0; font-size: 16px; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+.tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+.tab {
+  border: none; background: transparent; color: var(--muted);
+  padding: 7px 14px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.tab.active { background: var(--panel-alt); color: var(--accent); }
+
+.top-actions { display: flex; align-items: center; gap: 8px; }
+select, input, textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: inherit;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; line-height: 1.5; }
+
+.btn {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--panel-alt);
+}
+.btn:hover { filter: brightness(1.1); }
+.btn.primary { background: var(--accent-strong); border-color: var(--accent); color: #07131e; }
+.btn.ghost { background: transparent; }
+.btn.sm { padding: 4px 9px; font-size: 12px; }
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  padding: 16px;
+  min-height: 0;
+}
+.pane {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card h2 { margin: 0; font-size: 14px; color: #cbd5e1; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mt { margin-top: 4px; }
+label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+.row-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.checkbox { flex-direction: row; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
+.upload-btn {
+  display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 7px;
+  border: 1px dashed var(--accent); color: var(--accent); cursor: pointer; font-size: 12px;
+}
+
+.palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.swatch {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 3px 7px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+}
+.swatch:hover { border-color: var(--accent); }
+.swatch .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stats-grid input { width: 100%; }
+
+.hidden { display: none !important; }
+.muted { font-size: 12px; color: var(--muted); }
+.badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.badge.ok { background: rgba(74, 222, 128, 0.14); color: var(--success); }
+.badge.warn { background: rgba(248, 113, 113, 0.16); color: var(--danger); }
+
+/* Minecraft 实时预览区 */
+.mc-showcase {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 55%),
+    repeating-linear-gradient(45deg, #121620 0 12px, #151a26 12px 24px);
+  border: 1px solid var(--border);
+}
+.mc-slot {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  background: #8b8b8b;
+  border: 3px solid #373737;
+  box-shadow: inset 3px 3px 0 #555, inset -3px -3px 0 #fff;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.mc-slot.dragover { outline: 2px dashed var(--accent); outline-offset: 3px; }
+.mc-slot img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.glint-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, transparent 20%, rgba(192, 132, 252, 0.45) 50%, transparent 80%);
+  background-size: 220% 220%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: glintMove 2.2s linear infinite;
+}
+@keyframes glintMove {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
+}
+
+.mc-tooltip {
+  flex: 1;
+  min-height: 84px;
+  background: rgba(16, 0, 16, 0.94);
+  border: 2px solid #2b0a5e;
+  box-shadow: 0 0 0 2px #100010, inset 0 0 0 1px #5000ff;
+  border-radius: 4px;
+  padding: 10px 12px;
+  font-family: "Consolas", "PingFang SC", "Microsoft YaHei", monospace;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.drop-tip { margin: 0; font-size: 12px; color: var(--muted); }
+
+.json-card { flex: 1; min-height: 240px; }
+#jsonOutput {
+  margin: 0;
+  flex: 1;
+  overflow: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: "JetBrains Mono", "Consolas", monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #bae6fd;
+}
+
+.modal {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  width: min(520px, 92vw);
+}
+.modal.modal-wide { width: min(760px, 94vw); max-width: 96vw; max-height: 92vh; }
+.modal.resizable { resize: both; overflow: auto; }
+.modal.maximized[open] { width: 94vw !important; height: 90vh !important; display: flex; flex-direction: column; }
+.modal.maximized[open] .icon-grid { max-height: none; flex: 1; }
+.modal::backdrop { background: rgba(0, 0, 0, 0.65); }
+.modal form { display: flex; flex-direction: column; gap: 12px; }
+.modal h3 { margin: 0; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.picker-controls { display: flex; align-items: center; gap: 6px; }
+.picker-controls input[type="range"] { width: 88px; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.input-with-btn { display: flex; gap: 6px; }
+.input-with-btn input { flex: 1; min-width: 0; }
+
+.picker-toolbar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.picker-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-btn {
+  border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+}
+.cat-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+
+.icon-grid {
+  --icon-size: 28px;
+  --tile-min: 168px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
+  gap: 8px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.icon-tile {
+  display: flex; flex-direction: row; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  text-align: left;
+}
+.icon-tile:hover { border-color: var(--accent); background: var(--panel-alt); }
+.icon-tile img { width: var(--icon-size); height: var(--icon-size); flex-shrink: 0; image-rendering: pixelated; object-fit: contain; }
+.icon-tile .tile-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.icon-tile .tile-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.icon-tile .tile-id { font-size: 11px; font-family: "JetBrains Mono", "Consolas", monospace; color: var(--accent); word-break: break-all; }
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  background: #1e293b;
+  border: 1px solid var(--accent);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.2s ease;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">✦</span>
+      <div>
+        <h1>玄黄纪元 · 物品编辑器</h1>
+        <p>功法 / 武器 / 防具 · 数据驱动 JSON 生成与实时预览</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-kind="technique">📜 功法</button>
+      <button class="tab" data-kind="weapon">⚔ 武器</button>
+      <button class="tab" data-kind="armor">🛡 防具</button>
+    </div>
+
+    <div class="top-actions">
+      <button id="openDirBtn" class="btn ghost" title="选择行为包的 items/ 文件夹即可直接读写">📂 打开 items/ 文件夹</button>
+      <label class="btn ghost" style="display:inline-flex;align-items:center;cursor:pointer;">📥 导入 JSON<input id="importJsonInput" type="file" accept=".json" hidden /></label>
+      <select id="existingSelect" title="加载已有物品文件">
+        <option value="">先打开 items/ 文件夹...</option>
+      </select>
+      <button id="saveBtn" class="btn primary">💾 保存 / 导出</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左栏：编辑区 -->
+    <section class="pane editor-pane">
+      <div class="card">
+        <h2>基础信息</h2>
+        <div class="grid-2">
+          <label>
+            <span>物品 ID（identifier）</span>
+            <input id="itemId" type="text" placeholder="gf:my_tech" />
+          </label>
+          <label>
+            <span>保存相对路径（items/ 下）</span>
+            <input id="savePath" type="text" placeholder="gf/my_tech.json" />
+          </label>
+          <label>
+            <span>图标名（minecraft:icon）</span>
+            <div class="input-with-btn">
+              <input id="iconName" type="text" placeholder="book_normal" />
+              <button id="pickVanillaIconBtn" class="btn ghost sm" type="button">📦 原版图标</button>
+            </div>
+          </label>
+          <label>
+            <span>创造栏分组（带命名空间）</span>
+            <input id="menuGroup" type="text" placeholder="minecraft:itemGroup.name.bed" />
+          </label>
+        </div>
+
+        <div class="row-inline">
+          <label class="checkbox">
+            <input id="glint" type="checkbox" checked />
+            <span>附魔流光（minecraft:glint）</span>
+          </label>
+          <label class="upload-btn">
+            <span>🖼 选择本地预览图片 (PNG)</span>
+            <input id="imageUpload" type="file" accept="image/*" hidden />
+          </label>
+          <button id="clearImageBtn" class="btn ghost sm" type="button">清除本地图</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>名称与描述（支持 Minecraft § 颜色代码）</h2>
+          <button id="autoDescBtn" class="btn ghost sm" type="button">✨ 自动生成描述</button>
+        </div>
+        <div id="colorPalette" class="palette" title="点击插入颜色/样式代码到当前输入框"></div>
+        <label>
+          <span>展示名称（首行）</span>
+          <input id="displayTitle" type="text" placeholder="§r[§aC§r] 九霄御雷诀§r" />
+        </label>
+        <label>
+          <span>多行说明（Lore，每行自动拼接为 \n）</span>
+          <textarea id="displayLore" rows="5" placeholder="引九天雷霆淬炼肉身&#10;&#10;§e修行时间: 600s"></textarea>
+        </label>
+      </div>
+
+      <!-- 专属配置区：功法 -->
+      <div class="card kind-panel" data-panel="technique">
+        <div class="card-head">
+          <h2>功法配置（gold:technique）</h2>
+          <span id="typeConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>功法名称（name）</span>
+            <input id="techName" type="text" placeholder="九霄御雷诀" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="techType" type="number" min="1" placeholder="201" />
+          </label>
+          <label>
+            <span>品阶标签（tier）</span>
+            <input id="techTier" type="text" placeholder="§7筑基" />
+          </label>
+          <label>
+            <span>最低境界（minRealm）</span>
+            <select id="techMinRealm"></select>
+          </label>
+          <label>
+            <span>领悟秒数（duration）</span>
+            <input id="techDuration" type="number" min="1" value="600" />
+          </label>
+          <label>
+            <span>每秒耗灵（manaCost）</span>
+            <input id="techManaCost" type="number" min="0" value="3" />
+          </label>
+        </div>
+        <div class="grid-3 mt">
+          <label>
+            <span>奇物倍率 · 奇物ID（可选）</span>
+            <input id="techTreasureId" type="number" min="1" placeholder="留空不启用" />
+          </label>
+          <label>
+            <span>奇物倍率 · 倍数（可选）</span>
+            <input id="techTreasureMult" type="number" min="1" placeholder="如 2" />
+          </label>
+          <label>
+            <span>在线人数倍率属性（逗号分隔）</span>
+            <input id="techScaleOnline" type="text" placeholder="如 maxHealth,attack" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 专属配置区：武器 -->
+      <div class="card kind-panel hidden" data-panel="weapon">
+        <div class="card-head">
+          <h2>武器配置（gold:weapon）</h2>
+          <span id="weaponConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>武器名称（name）</span>
+            <input id="weaponName" type="text" placeholder="青锋剑" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="weaponType" type="number" min="1" placeholder="1001" />
+          </label>
+          <label>
+            <span>攻击方式</span>
+            <select id="weaponMode">
+              <option value="melee">近战</option>
+              <option value="projectile">远程投射</option>
+              <option value="spirit">技能：灵力枪 (spirit)</option>
+              <option value="flintlock">技能：燧发枪 (flintlock)</option>
+              <option value="sabre">技能：灵力弯刀 (sabre)</option>
+            </select>
+          </label>
+          <label>
+            <span>攻击冷却（tick）</span>
+            <input id="weaponCooldown" type="number" min="0" value="10" />
+          </label>
+          <label>
+            <span>展示品 ID（留空默认）</span>
+            <input id="weaponDisplay" type="text" placeholder="留空自动使用默认展示品" />
+          </label>
+          <label>
+            <span>投射物实体 ID（远程必填）</span>
+            <input id="weaponProjectile" type="text" placeholder="如 minecraft:arrow" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 专属配置区：防具 -->
+      <div class="card kind-panel hidden" data-panel="armor">
+        <div class="card-head">
+          <h2>防具配置（gold:armor）</h2>
+          <span id="armorConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>防具名称（name）</span>
+            <input id="armorName" type="text" placeholder="玄铁道袍" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="armorType" type="number" min="1" placeholder="1001" />
+          </label>
+          <label>
+            <span>穿戴部位（wearable）</span>
+            <select id="armorSlot">
+              <option value="slot.armor.head">头盔 (head)</option>
+              <option value="slot.armor.chest" selected>胸甲 (chest)</option>
+              <option value="slot.armor.legs">护腿 (legs)</option>
+              <option value="slot.armor.feet">靴子 (feet)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>属性加成（留空不写入）</h2>
+          <button id="clearStatsBtn" class="btn ghost sm" type="button">清空属性</button>
+        </div>
+        <div id="statsGrid" class="stats-grid"></div>
+      </div>
+    </section>
+
+    <!-- 右栏：实时预览区 -->
+    <section class="pane preview-pane">
+      <div class="card preview-stage">
+        <div class="card-head">
+          <h2>游戏内实时预览</h2>
+          <span id="previewMeta" class="muted"></span>
+        </div>
+
+        <div class="mc-showcase">
+          <div class="mc-slot" id="previewSlot">
+            <img id="previewIcon" alt="物品图标" />
+            <div class="glint-overlay" id="glintOverlay"></div>
+          </div>
+          <div class="mc-tooltip" id="mcTooltip"></div>
+        </div>
+        <p class="drop-tip">提示：可以直接把本地 PNG 图标拖拽到左侧方框里实时预览，或在「⚙ 目录」中关联资源包目录自动匹配贴图。</p>
+      </div>
+
+      <div class="card json-card">
+        <div class="card-head">
+          <h2>生成 JSON 预览</h2>
+          <div class="btn-group">
+            <button id="copyJsonBtn" class="btn ghost sm" type="button">📋 复制 JSON</button>
+            <button id="downloadJsonBtn" class="btn ghost sm" type="button">⬇ 下载</button>
+          </div>
+        </div>
+        <pre id="jsonOutput"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- 原版图标选择器弹窗 -->
+  <dialog id="iconPickerDialog" class="modal modal-wide resizable">
+    <div class="modal-head">
+      <h3>选择 Minecraft 原版自带图标 <span id="iconCountBadge" class="muted"></span></h3>
+      <div class="picker-controls">
+        <button id="iconZoomOutBtn" class="btn ghost sm" type="button" title="缩小图标">－</button>
+        <input id="iconZoomRange" type="range" min="20" max="64" step="4" value="28" title="缩放图标大小" />
+        <button id="iconZoomInBtn" class="btn ghost sm" type="button" title="放大图标">＋</button>
+        <span id="iconZoomLabel" class="muted">28px</span>
+        <button id="iconMaximizeBtn" class="btn ghost sm" type="button" title="放大/还原窗口">⛶ 放大窗口</button>
+        <button id="closeIconPickerBtn" class="btn ghost sm" type="button">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="picker-toolbar">
+      <input id="iconSearch" type="text" placeholder="输入中文名或英文 ID 查找（支持空格多词，按回车选中第一项）..." />
+      <div class="picker-cats" id="iconCats">
+        <button class="cat-btn active" data-cat="all" type="button">全部</button>
+        <button class="cat-btn" data-cat="book" type="button">📜 书籍/卷轴</button>
+        <button class="cat-btn" data-cat="weapon" type="button">⚔ 武器</button>
+        <button class="cat-btn" data-cat="armor" type="button">🛡 防具</button>
+        <button class="cat-btn" data-cat="tool" type="button">⛏ 工具</button>
+        <button class="cat-btn" data-cat="pill" type="button">🧪 丹药/食物</button>
+        <button class="cat-btn" data-cat="material" type="button">💎 宝石/材料</button>
+        <button class="cat-btn" data-cat="other" type="button">📦 其他</button>
+      </div>
+    </div>
+    <div id="vanillaIconGrid" class="icon-grid"></div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script>
 window.VANILLA_ICONS = [{"icon":"mourner_pottery_sherd","tex":"textures/items/mourner_pottery_sherd","name":"哀悼纹样陶片","cat":"book"},{"icon":"heart_pottery_sherd","tex":"textures/items/heart_pottery_sherd","name":"爱心纹样陶片","cat":"book"},{"icon":"saddle","tex":"textures/items/saddle","name":"鞍","cat":"armor"},{"icon":"bed","tex":"textures/items/bed_white","name":"白床","cat":"other"},{"icon":"sign_birch","tex":"textures/items/sign_birch","name":"白桦木告示牌","cat":"other"},{"icon":"birch_door","tex":"textures/items/door_birch","name":"白桦木门","cat":"other"},{"icon":"sign_birch_hanging","tex":"textures/items/birch_hanging_sign","name":"白桦木悬挂告示牌","cat":"other"},{"icon":"bundle_white","tex":"textures/items/bundle_white","name":"白色收纳袋","cat":"tool"},{"icon":"bundle_white_open_back","tex":"textures/items/bundle_white_open_back","name":"白色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_white_open_front","tex":"textures/items/bundle_white_open_front","name":"白色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_white","tex":"textures/items/harness/harness_white","name":"白色挽具","cat":"armor"},{"icon":"boat","tex":"textures/items/boat_oak","name":"白杨木船","cat":"other"},{"icon":"poplar_sign","tex":"textures/items/poplar_sign","name":"白杨木告示牌","cat":"other"},{"icon":"poplar_door","tex":"textures/items/poplar_door","name":"白杨木门","cat":"other"},{"icon":"sign_poplar_hanging","tex":"textures/items/poplar_hanging_sign","name":"白杨木悬挂告示牌","cat":"other"},{"icon":"chest_boat","tex":"textures/items/oak_chest_boat","name":"白杨木运输船","cat":"other"},{"icon":"exposed_copper_door","tex":"textures/items/exposed_copper_door","name":"斑驳铜门","cat":"other"},{"icon":"chorus_fruit_popped","tex":"textures/items/chorus_fruit_popped","name":"爆裂紫颂果","cat":"pill"},{"icon":"comparator","tex":"textures/items/comparator","name":"比较器","cat":"other"},{"icon":"bordure_indented_banner_pattern","tex":"textures/items/bordure_indented_banner_pattern","name":"波纹边旗帜图案","cat":"book"},{"icon":"potion_bottle_empty","tex":"textures/items/potion_bottle_empty","name":"玻璃瓶","cat":"pill"},{"icon":"totem","tex":"textures/items/totem","name":"不死图腾","cat":"pill"},{"icon":"ominous_trial_key","tex":"textures/items/ominous_trial_key","name":"不祥试炼钥匙","cat":"other"},{"icon":"ominous_bottle","tex":"textures/items/ominous_bottle","name":"不祥之瓶","cat":"pill"},{"icon":"miner_pottery_sherd","tex":"textures/items/miner_pottery_sherd","name":"采矿纹样陶片","cat":"book"},{"icon":"pale_oak_sign","tex":"textures/items/pale_oak_sign","name":"苍白橡木告示牌","cat":"other"},{"icon":"pale_oak_door","tex":"textures/items/pale_oak_door","name":"苍白橡木门","cat":"other"},{"icon":"sign_pale_oak_hanging","tex":"textures/items/pale_oak_hanging_sign","name":"苍白橡木悬挂告示牌","cat":"other"},{"icon":"straw_bed","tex":"textures/items/straw_bed","name":"草床","cat":"material"},{"icon":"disc_fragment_5","tex":"textures/items/disc_fragment_5","name":"唱片残片 5","cat":"book"},{"icon":"tide_armor_trim_smithing_template","tex":"textures/items/tide_armor_trim_smithing_template","name":"潮汐盔甲纹饰","cat":"book"},{"icon":"book_written","tex":"textures/items/book_written","name":"成书","cat":"book"},{"icon":"bundle_orange","tex":"textures/items/bundle_orange","name":"橙色收纳袋","cat":"tool"},{"icon":"bundle_orange_open_back","tex":"textures/items/bundle_orange_open_back","name":"橙色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_orange_open_front","tex":"textures/items/bundle_orange_open_front","name":"橙色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_orange","tex":"textures/items/harness/harness_orange","name":"橙色挽具","cat":"armor"},{"icon":"angler_pottery_sherd","tex":"textures/items/angler_pottery_sherd","name":"垂钓纹样陶片","cat":"book"},{"icon":"hanging_roots","tex":"textures/items/hanging_roots","name":"垂根","cat":"other"},{"icon":"lodestonecompass_item","tex":"textures/items/lodestonecompass_item","name":"磁石指针","cat":"tool"},{"icon":"sign_jungle","tex":"textures/items/sign_jungle","name":"丛林木告示牌","cat":"other"},{"icon":"jungle_door","tex":"textures/items/door_jungle","name":"丛林木门","cat":"other"},{"icon":"sign_jungle_hanging","tex":"textures/items/jungle_hanging_sign","name":"丛林木悬挂告示牌","cat":"other"},{"icon":"raw_gold","tex":"textures/items/raw_gold","name":"粗金","cat":"material"},{"icon":"raw_iron","tex":"textures/items/raw_iron","name":"粗铁","cat":"material"},{"icon":"raw_copper","tex":"textures/items/raw_copper","name":"粗铜","cat":"material"},{"icon":"flint_and_steel","tex":"textures/items/flint_and_steel","name":"打火石","cat":"tool"},{"icon":"bundle_light_gray","tex":"textures/items/bundle_light_gray","name":"淡灰色收纳袋","cat":"tool"},{"icon":"bundle_light_gray_open_back","tex":"textures/items/bundle_light_gray_open_back","name":"淡灰色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_light_gray_open_front","tex":"textures/items/bundle_light_gray_open_front","name":"淡灰色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_light_gray","tex":"textures/items/harness/harness_light_gray","name":"淡灰色挽具","cat":"armor"},{"icon":"bundle_light_blue","tex":"textures/items/bundle_light_blue","name":"淡蓝色收纳袋","cat":"tool"},{"icon":"bundle_light_blue_open_back","tex":"textures/items/bundle_light_blue_open_back","name":"淡蓝色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_light_blue_open_front","tex":"textures/items/bundle_light_blue_open_front","name":"淡蓝色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_light_blue","tex":"textures/items/harness/harness_light_blue","name":"淡蓝色挽具","cat":"armor"},{"icon":"cake","tex":"textures/items/cake","name":"蛋糕","cat":"pill"},{"icon":"globe_banner_pattern","tex":"textures/items/globe_banner_pattern","name":"地球旗帜图案","cat":"book"},{"icon":"map_filled","tex":"textures/items/map_filled","name":"地图","cat":"book"},{"icon":"fishing_rod","tex":"textures/items/fishing_rod_uncast","name":"钓鱼竿","cat":"weapon"},{"icon":"potato_poisonous","tex":"textures/items/potato_poisonous","name":"毒马铃薯","cat":"pill"},{"icon":"shield","tex":"textures/entity/shield","name":"盾牌","cat":"weapon"},{"icon":"ghast_tear","tex":"textures/items/ghast_tear","name":"恶魂之泪","cat":"pill"},{"icon":"glow_berries","tex":"textures/items/glow_berries","name":"发光浆果","cat":"other"},{"icon":"spider_eye_fermented","tex":"textures/items/spider_eye_fermented","name":"发酵蛛眼","cat":"pill"},{"icon":"crimson_sign_item","tex":"textures/items/sign_crimson","name":"绯红木告示牌","cat":"other"},{"icon":"crimson_door","tex":"textures/items/crimson_door","name":"绯红木门","cat":"other"},{"icon":"sign_crimson_hanging","tex":"textures/items/crimson_hanging_sign","name":"绯红木悬挂告示牌","cat":"other"},{"icon":"bundle_pink","tex":"textures/items/bundle_pink","name":"粉红色收纳袋","cat":"tool"},{"icon":"bundle_pink_open_back","tex":"textures/items/bundle_pink_open_back","name":"粉红色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_pink_open_front","tex":"textures/items/bundle_pink_open_front","name":"粉红色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_pink","tex":"textures/items/harness/harness_pink","name":"粉红色挽具","cat":"armor"},{"icon":"wind_charge","tex":"textures/items/wind_charge","name":"风弹","cat":"other"},{"icon":"weathered_copper_door","tex":"textures/items/weathered_copper_door","name":"风化铜门","cat":"other"},{"icon":"honey_bottle","tex":"textures/items/honey_bottle","name":"蜂蜜瓶","cat":"pill"},{"icon":"rotten_flesh","tex":"textures/items/rotten_flesh","name":"腐肉","cat":"other"},{"icon":"book_enchanted","tex":"textures/items/book_enchanted","name":"附魔书","cat":"book"},{"icon":"experience_bottle","tex":"textures/items/experience_bottle","name":"附魔之瓶","cat":"pill"},{"icon":"plenty_pottery_sherd","tex":"textures/items/plenty_pottery_sherd","name":"富饶纹样陶片","cat":"book"},{"icon":"reeds","tex":"textures/items/reeds","name":"甘蔗","cat":"other"},{"icon":"dried_kelp","tex":"textures/items/dried_kelp","name":"干海带","cat":"other"},{"icon":"bow_standby","tex":"textures/items/bow_standby","name":"弓","cat":"weapon"},{"icon":"archer_pottery_sherd","tex":"textures/items/archer_pottery_sherd","name":"弓箭纹样陶片","cat":"book"},{"icon":"book_portfolio","tex":"textures/items/book_portfolio","name":"公文包","cat":"book"},{"icon":"bone","tex":"textures/items/bone","name":"骨头","cat":"material"},{"icon":"host_armor_trim_smithing_template","tex":"textures/items/host_armor_trim_smithing_template","name":"雇主盔甲纹饰","cat":"book"},{"icon":"scrape_pottery_sherd","tex":"textures/items/scrape_pottery_sherd","name":"刮削纹样陶片","cat":"book"},{"icon":"warped_sign_item","tex":"textures/items/sign_warped","name":"诡异木告示牌","cat":"other"},{"icon":"warped_door","tex":"textures/items/warped_door","name":"诡异木门","cat":"other"},{"icon":"sign_warped_hanging","tex":"textures/items/warped_hanging_sign","name":"诡异木悬挂告示牌","cat":"other"},{"icon":"warped_fungus_on_a_stick","tex":"textures/items/warped_fungus_on_a_stick","name":"诡异真菌钓竿","cat":"material"},{"icon":"coast_armor_trim_smithing_template","tex":"textures/items/coast_armor_trim_smithing_template","name":"海岸盔甲纹饰","cat":"book"},{"icon":"kelp","tex":"textures/items/kelp","name":"海带","cat":"other"},{"icon":"turtle_helmet","tex":"textures/items/turtle_helmet","name":"海龟壳","cat":"armor"},{"icon":"turtle_shell_piece","tex":"textures/items/turtle_shell_piece","name":"海龟鳞甲","cat":"pill"},{"icon":"prismarine_crystals","tex":"textures/items/prismarine_crystals","name":"海晶砂粒","cat":"material"},{"icon":"prismarine_shard","tex":"textures/items/prismarine_shard","name":"海晶碎片","cat":"material"},{"icon":"heart_of_the_sea","tex":"textures/items/heartofthesea_closed","name":"海洋之心","cat":"pill"},{"icon":"pufferfish","tex":"textures/items/fish_pufferfish_raw","name":"河豚","cat":"pill"},{"icon":"chalkboard","tex":"textures/items/chalkboard_small","name":"黑板","cat":"other"},{"icon":"bundle_black","tex":"textures/items/bundle_black","name":"黑色收纳袋","cat":"tool"},{"icon":"bundle_black_open_back","tex":"textures/items/bundle_black_open_back","name":"黑色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_black_open_front","tex":"textures/items/bundle_black_open_front","name":"黑色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_black","tex":"textures/items/harness/harness_black","name":"黑色挽具","cat":"armor"},{"icon":"red_shrub","tex":"textures/blocks/red_shrub","name":"红色灌木","cat":"other"},{"icon":"bundle_red","tex":"textures/items/bundle_red","name":"红色收纳袋","cat":"tool"},{"icon":"bundle_red_open_back","tex":"textures/items/bundle_red_open_back","name":"红色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_red_open_front","tex":"textures/items/bundle_red_open_front","name":"红色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_red","tex":"textures/items/harness/harness_red","name":"红色挽具","cat":"armor"},{"icon":"redstone_dust","tex":"textures/items/redstone_dust","name":"红石粉","cat":"material"},{"icon":"repeater","tex":"textures/items/repeater","name":"红石中继器","cat":"other"},{"icon":"mangrove_sign","tex":"textures/items/mangrove_sign","name":"红树木告示牌","cat":"other"},{"icon":"mangrove_door","tex":"textures/items/mangrove_door","name":"红树木门","cat":"other"},{"icon":"sign_mangrove_hanging","tex":"textures/items/mangrove_hanging_sign","name":"红树木悬挂告示牌","cat":"other"},{"icon":"brick","tex":"textures/items/brick","name":"红砖","cat":"material"},{"icon":"carrot","tex":"textures/items/carrot","name":"胡萝卜","cat":"pill"},{"icon":"carrot_on_a_stick","tex":"textures/items/carrot_on_a_stick","name":"胡萝卜钓竿","cat":"pill"},{"icon":"flower_banner_pattern","tex":"textures/items/flower_banner_pattern","name":"花朵盾徽旗帜图案","cat":"book"},{"icon":"flower_pot","tex":"textures/items/flower_pot","name":"花盆","cat":"other"},{"icon":"painting","tex":"textures/items/painting","name":"画","cat":"other"},{"icon":"phantom_membrane","tex":"textures/items/phantom_membrane","name":"幻翼膜","cat":"material"},{"icon":"wild_armor_trim_smithing_template","tex":"textures/items/wild_armor_trim_smithing_template","name":"荒野盔甲纹饰","cat":"book"},{"icon":"bundle_lime","tex":"textures/items/bundle_lime","name":"黄绿色收纳袋","cat":"tool"},{"icon":"bundle_lime_open_back","tex":"textures/items/bundle_lime_open_back","name":"黄绿色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_lime_open_front","tex":"textures/items/bundle_lime_open_front","name":"黄绿色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_lime","tex":"textures/items/harness/harness_lime","name":"黄绿色挽具","cat":"armor"},{"icon":"bundle_yellow","tex":"textures/items/bundle_yellow","name":"黄色收纳袋","cat":"tool"},{"icon":"bundle_yellow_open_back","tex":"textures/items/bundle_yellow_open_back","name":"黄色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_yellow_open_front","tex":"textures/items/bundle_yellow_open_front","name":"黄色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_yellow","tex":"textures/items/harness/harness_yellow","name":"黄色挽具","cat":"armor"},{"icon":"cushion","tex":"textures/items/black_cushion","name":"黄色坐垫","cat":"other"},{"icon":"bundle_gray","tex":"textures/items/bundle_gray","name":"灰色收纳袋","cat":"tool"},{"icon":"bundle_gray_open_back","tex":"textures/items/bundle_gray_open_back","name":"灰色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_gray_open_front","tex":"textures/items/bundle_gray_open_front","name":"灰色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_gray","tex":"textures/items/harness/harness_gray","name":"灰色挽具","cat":"armor"},{"icon":"echo_shard","tex":"textures/items/echo_shard","name":"回响碎片","cat":"material"},{"icon":"torchflower_seeds","tex":"textures/items/torchflower_seeds","name":"火把花种子","cat":"other"},{"icon":"fireball","tex":"textures/items/fireball","name":"火焰弹","cat":"weapon"},{"icon":"gunpowder","tex":"textures/items/gunpowder","name":"火药","cat":"pill"},{"icon":"egg","tex":"textures/items/egg","name":"鸡蛋","cat":"other"},{"icon":"brewer_pottery_sherd","tex":"textures/items/brewer_pottery_sherd","name":"佳酿纹样陶片","cat":"book"},{"icon":"spire_armor_trim_smithing_template","tex":"textures/items/spire_armor_trim_smithing_template","name":"尖塔盔甲纹饰","cat":"book"},{"icon":"ward_armor_trim_smithing_template","tex":"textures/items/ward_armor_trim_smithing_template","name":"监守盔甲纹饰","cat":"book"},{"icon":"shears","tex":"textures/items/shears","name":"剪刀","cat":"tool"},{"icon":"arrow","tex":"textures/items/arrow","name":"箭","cat":"weapon"},{"icon":"quiver","tex":"textures/items/quiver","name":"箭袋","cat":"other"},{"icon":"gold_ingot","tex":"textures/items/gold_ingot","name":"金锭","cat":"material"},{"icon":"sign_acacia","tex":"textures/items/sign_acacia","name":"金合欢木告示牌","cat":"other"},{"icon":"acacia_door","tex":"textures/items/door_acacia","name":"金合欢木门","cat":"other"},{"icon":"sign_acacia_hanging","tex":"textures/items/acacia_hanging_sign","name":"金合欢木悬挂告示牌","cat":"other"},{"icon":"carrot_golden","tex":"textures/items/carrot_golden","name":"金胡萝卜","cat":"pill"},{"icon":"gold_nugget","tex":"textures/items/gold_nugget","name":"金粒","cat":"material"},{"icon":"gold_horse_armor","tex":"textures/items/gold_horse_armor","name":"金马铠","cat":"armor"},{"icon":"gold_spear","tex":"textures/items/spear/gold_spear","name":"金矛","cat":"weapon"},{"icon":"apple_golden","tex":"textures/items/apple_golden","name":"金苹果","cat":"pill"},{"icon":"gold_nautilus_armor","tex":"textures/items/nautilus_armor/gold_nautilus_armor","name":"金鹦鹉螺盔甲","cat":"armor"},{"icon":"arms_up_pottery_sherd","tex":"textures/items/arms_up_pottery_sherd","name":"举臂纹样陶片","cat":"book"},{"icon":"potato_baked","tex":"textures/items/potato_baked","name":"烤马铃薯","cat":"pill"},{"icon":"map_empty","tex":"textures/items/map_empty","name":"空地图","cat":"book"},{"icon":"empty_armor_slot_shield","tex":"textures/items/empty_armor_slot_shield","name":"空副手盾牌槽位图标","cat":"weapon"},{"icon":"empty_armor_slot_leggings","tex":"textures/items/empty_armor_slot_leggings","name":"空护腿槽位图标","cat":"armor"},{"icon":"empty_armor_slot_helmet","tex":"textures/items/empty_armor_slot_helmet","name":"空头盔槽位图标","cat":"armor"},{"icon":"empty_armor_slot_chestplate","tex":"textures/items/empty_armor_slot_chestplate","name":"空胸甲槽位图标","cat":"armor"},{"icon":"empty_armor_slot_boots","tex":"textures/items/empty_armor_slot_boots","name":"空靴子槽位图标","cat":"armor"},{"icon":"creeper_banner_pattern","tex":"textures/items/creeper_banner_pattern","name":"苦力怕盾徽旗帜图案","cat":"book"},{"icon":"minecart_chest","tex":"textures/items/minecart_chest","name":"矿车","cat":"other"},{"icon":"minecart_command_block","tex":"textures/items/minecart_command_block","name":"矿车","cat":"other"},{"icon":"minecart_furnace","tex":"textures/items/minecart_furnace","name":"矿车","cat":"other"},{"icon":"minecart_hopper","tex":"textures/items/minecart_hopper","name":"矿车","cat":"other"},{"icon":"minecart_normal","tex":"textures/items/minecart_normal","name":"矿车","cat":"other"},{"icon":"minecart_tnt","tex":"textures/items/minecart_tnt","name":"矿车","cat":"other"},{"icon":"armor_stand","tex":"textures/items/armor_stand","name":"盔甲架","cat":"armor"},{"icon":"lever","tex":"textures/items/lever","name":"拉杆","cat":"other"},{"icon":"bow_pulling","tex":"textures/items/bow_pulling_0","name":"拉弓状态","cat":"weapon"},{"icon":"blue_egg","tex":"textures/items/blue_egg","name":"蓝色蛋","cat":"other"},{"icon":"bundle_blue","tex":"textures/items/bundle_blue","name":"蓝色收纳袋","cat":"tool"},{"icon":"bundle_blue_open_back","tex":"textures/items/bundle_blue_open_back","name":"蓝色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_blue_open_front","tex":"textures/items/bundle_blue_open_front","name":"蓝色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_blue","tex":"textures/items/harness/harness_blue","name":"蓝色挽具","cat":"armor"},{"icon":"howl_pottery_sherd","tex":"textures/items/howl_pottery_sherd","name":"狼嚎纹样陶片","cat":"book"},{"icon":"wolf_armor","tex":"textures/items/wolf_armor","name":"狼铠","cat":"armor"},{"icon":"rib_armor_trim_smithing_template","tex":"textures/items/rib_armor_trim_smithing_template","name":"肋骨盔甲纹饰","cat":"book"},{"icon":"blade_pottery_sherd","tex":"textures/items/blade_pottery_sherd","name":"利刃纹样陶片","cat":"book"},{"icon":"cauldron","tex":"textures/items/cauldron","name":"炼药锅","cat":"other"},{"icon":"blaze_rod","tex":"textures/items/blaze_rod","name":"烈焰棒","cat":"weapon"},{"icon":"blaze_powder","tex":"textures/items/blaze_powder","name":"烈焰粉","cat":"pill"},{"icon":"burn_pottery_sherd","tex":"textures/items/burn_pottery_sherd","name":"烈焰纹样陶片","cat":"book"},{"icon":"soul_campfire","tex":"textures/items/soul_campfire","name":"灵魂营火","cat":"other"},{"icon":"dragon_breath","tex":"textures/items/dragons_breath","name":"龙息","cat":"pill"},{"icon":"hopper","tex":"textures/items/hopper","name":"漏斗","cat":"other"},{"icon":"emerald","tex":"textures/items/emerald","name":"绿宝石","cat":"material"},{"icon":"bundle_green","tex":"textures/items/bundle_green","name":"绿色收纳袋","cat":"tool"},{"icon":"bundle_green_open_back","tex":"textures/items/bundle_green_open_back","name":"绿色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_green_open_front","tex":"textures/items/bundle_green_open_front","name":"绿色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_green","tex":"textures/items/harness/harness_green","name":"绿色挽具","cat":"armor"},{"icon":"spawn_egg","tex":"textures/items/egg_chicken","name":"骆驼尸傀生成蛋","cat":"pill"},{"icon":"potato","tex":"textures/items/potato","name":"马铃薯","cat":"pill"},{"icon":"sheaf_pottery_sherd","tex":"textures/items/sheaf_pottery_sherd","name":"麦捆纹样陶片","cat":"book"},{"icon":"coal","tex":"textures/items/coal","name":"煤炭","cat":"material"},{"icon":"suspicious_stew","tex":"textures/items/suspicious_stew","name":"迷之炖菜","cat":"pill"},{"icon":"egg_bee","tex":"textures/items/egg_bee","name":"蜜蜂刷怪蛋","cat":"other"},{"icon":"honeycomb","tex":"textures/items/honeycomb","name":"蜜脾","cat":"pill"},{"icon":"bread","tex":"textures/items/bread","name":"面包","cat":"pill"},{"icon":"name_tag","tex":"textures/items/name_tag","name":"命名牌","cat":"book"},{"icon":"mushroom_stew","tex":"textures/items/mushroom_stew","name":"蘑菇煲","cat":"pill"},{"icon":"end_crystal","tex":"textures/items/end_crystal","name":"末地水晶","cat":"material"},{"icon":"ender_pearl","tex":"textures/items/ender_pearl","name":"末影珍珠","cat":"pill"},{"icon":"ender_eye","tex":"textures/items/ender_eye","name":"末影之眼","cat":"pill"},{"icon":"hoe","tex":"textures/items/wood_hoe","name":"木锄","cat":"tool"},{"icon":"axe","tex":"textures/items/wood_axe","name":"木斧","cat":"weapon"},{"icon":"pickaxe","tex":"textures/items/wood_pickaxe","name":"木镐","cat":"weapon"},{"icon":"stick","tex":"textures/items/stick","name":"木棍","cat":"material"},{"icon":"sword","tex":"textures/items/wood_sword","name":"木剑","cat":"weapon"},{"icon":"wood_spear","tex":"textures/items/spear/wood_spear","name":"木矛","cat":"weapon"},{"icon":"shovel","tex":"textures/items/wood_shovel","name":"木锹","cat":"tool"},{"icon":"charcoal","tex":"textures/items/charcoal","name":"木炭","cat":"material"},{"icon":"raiser_armor_trim_smithing_template","tex":"textures/items/raiser_armor_trim_smithing_template","name":"牧民盔甲纹饰","cat":"book"},{"icon":"pumpkin_pie","tex":"textures/items/pumpkin_pie","name":"南瓜派","cat":"pill"},{"icon":"seeds_pumpkin","tex":"textures/items/seeds_pumpkin","name":"南瓜种子","cat":"other"},{"icon":"vex_armor_trim_smithing_template","tex":"textures/items/vex_armor_trim_smithing_template","name":"恼鬼盔甲纹饰","cat":"book"},{"icon":"clay_ball","tex":"textures/items/clay_ball","name":"黏土球","cat":"material"},{"icon":"brewing_stand","tex":"textures/items/brewing_stand","name":"酿造台","cat":"other"},{"icon":"beef_cooked","tex":"textures/items/beef_cooked","name":"牛排","cat":"pill"},{"icon":"crossbow_standby","tex":"textures/items/crossbow_standby","name":"弩","cat":"weapon"},{"icon":"potion_bottle_splash","tex":"textures/items/potion_bottle_splash","name":"喷溅药水","cat":"pill"},{"icon":"leather","tex":"textures/items/leather","name":"皮革","cat":"material"},{"icon":"leggings","tex":"textures/items/leather_leggings","name":"皮革裤子","cat":"armor"},{"icon":"leather_horse_armor","tex":"textures/items/leather_horse_armor","name":"皮革马铠","cat":"armor"},{"icon":"helmet","tex":"textures/items/leather_helmet","name":"皮革帽子","cat":"armor"},{"icon":"chestplate","tex":"textures/items/leather_chestplate","name":"皮革胸甲","cat":"armor"},{"icon":"boots","tex":"textures/items/leather_boots","name":"皮革靴子","cat":"armor"},{"icon":"bundle_magenta","tex":"textures/items/bundle_magenta","name":"品红色收纳袋","cat":"tool"},{"icon":"bundle_magenta_open_back","tex":"textures/items/bundle_magenta_open_back","name":"品红色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_magenta_open_front","tex":"textures/items/bundle_magenta_open_front","name":"品红色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_magenta","tex":"textures/items/harness/harness_magenta","name":"品红色挽具","cat":"armor"},{"icon":"apple","tex":"textures/items/apple","name":"苹果","cat":"pill"},{"icon":"book_normal","tex":"textures/items/book_normal","name":"普通书","cat":"book"},{"icon":"banner_pattern","tex":"textures/items/banner_pattern","name":"旗帜图案","cat":"book"},{"icon":"shulker_shell","tex":"textures/items/shulker_shell","name":"潜影壳","cat":"material"},{"icon":"elytra","tex":"textures/items/elytra","name":"鞘翅","cat":"armor"},{"icon":"bundle_cyan","tex":"textures/items/bundle_cyan","name":"青色收纳袋","cat":"tool"},{"icon":"bundle_cyan_open_back","tex":"textures/items/bundle_cyan_open_back","name":"青色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_cyan_open_front","tex":"textures/items/bundle_cyan_open_front","name":"青色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_cyan","tex":"textures/items/harness/harness_cyan","name":"青色挽具","cat":"armor"},{"icon":"armadillo_scute","tex":"textures/items/armadillo_scute","name":"犰狳鳞甲","cat":"material"},{"icon":"cookie","tex":"textures/items/cookie","name":"曲奇","cat":"pill"},{"icon":"dye_powder","tex":"textures/items/dye_powder_black","name":"染料","cat":"pill"},{"icon":"clownfish","tex":"textures/items/fish_clownfish_raw","name":"热带鱼","cat":"pill"},{"icon":"trident","tex":"textures/items/trident","name":"三叉戟","cat":"weapon"},{"icon":"dune_armor_trim_smithing_template","tex":"textures/items/dune_armor_trim_smithing_template","name":"沙丘盔甲纹饰","cat":"book"},{"icon":"goat_horn","tex":"textures/items/goat_horn","name":"山羊角","cat":"other"},{"icon":"melon_speckled","tex":"textures/items/melon_speckled","name":"闪烁的西瓜片","cat":"pill"},{"icon":"sentry_armor_trim_smithing_template","tex":"textures/items/sentry_armor_trim_smithing_template","name":"哨兵盔甲纹饰","cat":"book"},{"icon":"camera","tex":"textures/items/camera","name":"摄像机","cat":"other"},{"icon":"sign_darkoak","tex":"textures/items/sign_darkoak","name":"深色橡木告示牌","cat":"other"},{"icon":"dark_oak_door","tex":"textures/items/door_dark_oak","name":"深色橡木门","cat":"other"},{"icon":"sign_darkoak_hanging","tex":"textures/items/dark_oak_hanging_sign","name":"深色橡木悬挂告示牌","cat":"other"},{"icon":"salmon","tex":"textures/items/fish_salmon_raw","name":"生鲑鱼","cat":"pill"},{"icon":"chicken_raw","tex":"textures/items/chicken_raw","name":"生鸡肉","cat":"pill"},{"icon":"beef_raw","tex":"textures/items/beef_raw","name":"生牛肉","cat":"pill"},{"icon":"rabbit","tex":"textures/items/rabbit_raw","name":"生兔肉","cat":"other"},{"icon":"fish","tex":"textures/items/fish_raw","name":"生鳕鱼","cat":"pill"},{"icon":"mutton_raw","tex":"textures/items/mutton_raw","name":"生羊肉","cat":"pill"},{"icon":"porkchop_raw","tex":"textures/items/porkchop_raw","name":"生猪排","cat":"pill"},{"icon":"stone_spear","tex":"textures/items/spear/stone_spear","name":"石矛","cat":"weapon"},{"icon":"clock_item","tex":"textures/items/clock_item","name":"时钟","cat":"tool"},{"icon":"slimeball","tex":"textures/items/slimeball","name":"史莱姆球","cat":"pill"},{"icon":"trial_key","tex":"textures/items/trial_key","name":"试炼钥匙","cat":"other"},{"icon":"bundle","tex":"textures/items/bundle","name":"收纳袋","cat":"tool"},{"icon":"bundle_open_back","tex":"textures/items/bundle_open_back","name":"收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_open_front","tex":"textures/items/bundle_open_front","name":"收纳袋（展开前层）","cat":"tool"},{"icon":"book_writable","tex":"textures/items/book_writable","name":"书与笔","cat":"book"},{"icon":"cooked_salmon","tex":"textures/items/fish_salmon_cooked","name":"熟鲑鱼","cat":"pill"},{"icon":"chicken_cooked","tex":"textures/items/chicken_cooked","name":"熟鸡肉","cat":"pill"},{"icon":"rabbit_cooked","tex":"textures/items/rabbit_cooked","name":"熟兔肉","cat":"other"},{"icon":"cooked_fish","tex":"textures/items/fish_cooked","name":"熟鳕鱼","cat":"pill"},{"icon":"mutton_cooked","tex":"textures/items/mutton_cooked","name":"熟羊肉","cat":"pill"},{"icon":"porkchop_cooked","tex":"textures/items/porkchop_cooked","name":"熟猪排","cat":"pill"},{"icon":"shelter_pottery_sherd","tex":"textures/items/shelter_pottery_sherd","name":"树荫纹样陶片","cat":"book"},{"icon":"resin_brick","tex":"textures/items/resin_brick","name":"树脂砖","cat":"material"},{"icon":"spawn_egg_agent","tex":"textures/items/spawn_eggs/spawn_egg_agent","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_allay","tex":"textures/items/spawn_eggs/spawn_egg_allay","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_armadillo","tex":"textures/items/spawn_eggs/spawn_egg_armadillo","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_axolotl","tex":"textures/items/spawn_eggs/spawn_egg_axolotl","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_bat","tex":"textures/items/spawn_eggs/spawn_egg_bat","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_bee","tex":"textures/items/spawn_eggs/spawn_egg_bee","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_blaze","tex":"textures/items/spawn_eggs/spawn_egg_blaze","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_bogged","tex":"textures/items/spawn_eggs/spawn_egg_bogged","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_breeze","tex":"textures/items/spawn_eggs/spawn_egg_breeze","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_camel","tex":"textures/items/spawn_eggs/spawn_egg_camel","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_camel_husk","tex":"textures/items/spawn_eggs/spawn_egg_camel_husk","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_cat","tex":"textures/items/spawn_eggs/spawn_egg_cat","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_cave_spider","tex":"textures/items/spawn_eggs/spawn_egg_cave_spider","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_chicken","tex":"textures/items/spawn_eggs/spawn_egg_chicken","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_cod","tex":"textures/items/spawn_eggs/spawn_egg_cod","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_copper_golem","tex":"textures/items/spawn_eggs/spawn_egg_copper_golem","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_cow","tex":"textures/items/spawn_eggs/spawn_egg_cow","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_creaking","tex":"textures/items/spawn_eggs/spawn_egg_creaking","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_creeper","tex":"textures/items/spawn_eggs/spawn_egg_creeper","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_dolphin","tex":"textures/items/spawn_eggs/spawn_egg_dolphin","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_donkey","tex":"textures/items/spawn_eggs/spawn_egg_donkey","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_drowned","tex":"textures/items/spawn_eggs/spawn_egg_drowned","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_elder_guardian","tex":"textures/items/spawn_eggs/spawn_egg_elder_guardian","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_ender_dragon","tex":"textures/items/spawn_eggs/spawn_egg_ender_dragon","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_enderman","tex":"textures/items/spawn_eggs/spawn_egg_enderman","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_endermite","tex":"textures/items/spawn_eggs/spawn_egg_endermite","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_evoker","tex":"textures/items/spawn_eggs/spawn_egg_evoker","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_fox","tex":"textures/items/spawn_eggs/spawn_egg_fox","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_frog","tex":"textures/items/spawn_eggs/spawn_egg_frog","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_ghast","tex":"textures/items/spawn_eggs/spawn_egg_ghast","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_glow_squid","tex":"textures/items/spawn_eggs/spawn_egg_glow_squid","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_goat","tex":"textures/items/spawn_eggs/spawn_egg_goat","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_guardian","tex":"textures/items/spawn_eggs/spawn_egg_guardian","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_happy_ghast","tex":"textures/items/spawn_eggs/spawn_egg_happy_ghast","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_hoglin","tex":"textures/items/spawn_eggs/spawn_egg_hoglin","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_horse","tex":"textures/items/spawn_eggs/spawn_egg_horse","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_husk","tex":"textures/items/spawn_eggs/spawn_egg_husk","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_iron_golem","tex":"textures/items/spawn_eggs/spawn_egg_iron_golem","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_llama","tex":"textures/items/spawn_eggs/spawn_egg_llama","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_magma_cube","tex":"textures/items/spawn_eggs/spawn_egg_magma_cube","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_mooshroom","tex":"textures/items/spawn_eggs/spawn_egg_mooshroom","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_mule","tex":"textures/items/spawn_eggs/spawn_egg_mule","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_nautilus","tex":"textures/items/spawn_eggs/spawn_egg_nautilus","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_ocelot","tex":"textures/items/spawn_eggs/spawn_egg_ocelot","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_panda","tex":"textures/items/spawn_eggs/spawn_egg_panda","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_parched","tex":"textures/items/spawn_eggs/spawn_egg_parched","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_parrot","tex":"textures/items/spawn_eggs/spawn_egg_parrot","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_phantom","tex":"textures/items/spawn_eggs/spawn_egg_phantom","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_pig","tex":"textures/items/spawn_eggs/spawn_egg_pig","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_piglin","tex":"textures/items/spawn_eggs/spawn_egg_piglin","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_piglin_brute","tex":"textures/items/spawn_eggs/spawn_egg_piglin_brute","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_pillager","tex":"textures/items/spawn_eggs/spawn_egg_pillager","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_polar_bear","tex":"textures/items/spawn_eggs/spawn_egg_polar_bear","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_pufferfish","tex":"textures/items/spawn_eggs/spawn_egg_pufferfish","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_rabbit","tex":"textures/items/spawn_eggs/spawn_egg_rabbit","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_ravager","tex":"textures/items/spawn_eggs/spawn_egg_ravager","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_salmon","tex":"textures/items/spawn_eggs/spawn_egg_salmon","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_sheep","tex":"textures/items/spawn_eggs/spawn_egg_sheep","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_shulker","tex":"textures/items/spawn_eggs/spawn_egg_shulker","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_silverfish","tex":"textures/items/spawn_eggs/spawn_egg_silverfish","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_skeleton","tex":"textures/items/spawn_eggs/spawn_egg_skeleton","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_skeleton_horse","tex":"textures/items/spawn_eggs/spawn_egg_skeleton_horse","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_slime","tex":"textures/items/spawn_eggs/spawn_egg_slime","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_sniffer","tex":"textures/items/spawn_eggs/spawn_egg_sniffer","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_snow_golem","tex":"textures/items/spawn_eggs/spawn_egg_snow_golem","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_spider","tex":"textures/items/spawn_eggs/spawn_egg_spider","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_squid","tex":"textures/items/spawn_eggs/spawn_egg_squid","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_stray","tex":"textures/items/spawn_eggs/spawn_egg_stray","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_strider","tex":"textures/items/spawn_eggs/spawn_egg_strider","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_sulfur_cube","tex":"textures/items/spawn_eggs/spawn_egg_sulfur_cube","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_tadpole","tex":"textures/items/spawn_eggs/spawn_egg_tadpole","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_trader_llama","tex":"textures/items/spawn_eggs/spawn_egg_trader_llama","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_tropicalfish","tex":"textures/items/spawn_eggs/spawn_egg_tropicalfish","name":"刷怪蛋","cat":"pill"},{"icon":"spawn_egg_turtle","tex":"textures/items/spawn_eggs/spawn_egg_turtle","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_vex","tex":"textures/items/spawn_eggs/spawn_egg_vex","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_villager","tex":"textures/items/spawn_eggs/spawn_egg_villager","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_vindicator","tex":"textures/items/spawn_eggs/spawn_egg_vindicator","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_wandering_trader","tex":"textures/items/spawn_eggs/spawn_egg_wandering_trader","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_warden","tex":"textures/items/spawn_eggs/spawn_egg_warden","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_witch","tex":"textures/items/spawn_eggs/spawn_egg_witch","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_wither","tex":"textures/items/spawn_eggs/spawn_egg_wither","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_wither_skeleton","tex":"textures/items/spawn_eggs/spawn_egg_wither_skeleton","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_wolf","tex":"textures/items/spawn_eggs/spawn_egg_wolf","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zoglin","tex":"textures/items/spawn_eggs/spawn_egg_zoglin","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zombie","tex":"textures/items/spawn_eggs/spawn_egg_zombie","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zombie_horse","tex":"textures/items/spawn_eggs/spawn_egg_zombie_horse","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zombie_nautilus","tex":"textures/items/spawn_eggs/spawn_egg_zombie_nautilus","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zombie_villager","tex":"textures/items/spawn_eggs/spawn_egg_zombie_villager","name":"刷怪蛋","cat":"other"},{"icon":"spawn_egg_zombified_piglin","tex":"textures/items/spawn_eggs/spawn_egg_zombified_piglin","name":"刷怪蛋","cat":"other"},{"icon":"brush","tex":"textures/items/brush","name":"刷子","cat":"tool"},{"icon":"lead","tex":"textures/items/lead","name":"拴绳","cat":"tool"},{"icon":"shaper_armor_trim_smithing_template","tex":"textures/items/shaper_armor_trim_smithing_template","name":"塑造盔甲纹饰","cat":"book"},{"icon":"flint","tex":"textures/items/flint","name":"燧石","cat":"material"},{"icon":"chain","tex":"textures/items/chain","name":"锁链","cat":"other"},{"icon":"explorer_pottery_sherd","tex":"textures/items/explorer_pottery_sherd","name":"探险纹样陶片","cat":"book"},{"icon":"sugar","tex":"textures/items/sugar","name":"糖","cat":"pill"},{"icon":"beetroot","tex":"textures/items/beetroot","name":"甜菜根","cat":"other"},{"icon":"beetroot_soup","tex":"textures/items/beetroot_soup","name":"甜菜汤","cat":"pill"},{"icon":"seeds_beetroot","tex":"textures/items/seeds_beetroot","name":"甜菜种子","cat":"other"},{"icon":"sweet_berries","tex":"textures/items/sweet_berries","name":"甜浆果","cat":"other"},{"icon":"iron_ingot","tex":"textures/items/iron_ingot","name":"铁锭","cat":"material"},{"icon":"iron_nugget","tex":"textures/items/iron_nugget","name":"铁粒","cat":"material"},{"icon":"iron_horse_armor","tex":"textures/items/iron_horse_armor","name":"铁马铠","cat":"armor"},{"icon":"iron_spear","tex":"textures/items/spear/iron_spear","name":"铁矛","cat":"weapon"},{"icon":"iron_door","tex":"textures/items/door_iron","name":"铁门","cat":"other"},{"icon":"iron_nautilus_armor","tex":"textures/items/nautilus_armor/iron_nautilus_armor","name":"铁鹦鹉螺盔甲","cat":"armor"},{"icon":"copper_ingot","tex":"textures/items/copper_ingot","name":"铜锭","cat":"material"},{"icon":"copper_nugget","tex":"textures/items/copper_nugget","name":"铜粒","cat":"material"},{"icon":"copper_horse_armor","tex":"textures/items/copper_horse_armor","name":"铜马铠","cat":"armor"},{"icon":"copper_spear","tex":"textures/items/spear/copper_spear","name":"铜矛","cat":"weapon"},{"icon":"copper_door","tex":"textures/items/copper_door","name":"铜门","cat":"other"},{"icon":"copper_nautilus_armor","tex":"textures/items/nautilus_armor/copper_nautilus_armor","name":"铜鹦鹉螺盔甲","cat":"armor"},{"icon":"bucket","tex":"textures/items/bucket_empty","name":"桶","cat":"tool"},{"icon":"skull_banner_pattern","tex":"textures/items/skull_banner_pattern","name":"头颅盾徽旗帜图案","cat":"book"},{"icon":"skull_pottery_sherd","tex":"textures/items/skull_pottery_sherd","name":"头颅纹样陶片","cat":"book"},{"icon":"rabbit_stew","tex":"textures/items/rabbit_stew","name":"兔肉煲","cat":"pill"},{"icon":"rabbit_foot","tex":"textures/items/rabbit_foot","name":"兔子脚","cat":"other"},{"icon":"rabbit_hide","tex":"textures/items/rabbit_hide","name":"兔子皮","cat":"other"},{"icon":"bowl","tex":"textures/items/bowl","name":"碗","cat":"weapon"},{"icon":"spyglass","tex":"textures/items/spyglass","name":"望远镜","cat":"tool"},{"icon":"danger_pottery_sherd","tex":"textures/items/danger_pottery_sherd","name":"危机纹样陶片","cat":"book"},{"icon":"flow_armor_trim_smithing_template","tex":"textures/items/flow_armor_trim_smithing_template","name":"涡流盔甲纹饰","cat":"book"},{"icon":"flow_banner_pattern","tex":"textures/items/flow_banner_pattern","name":"涡流旗帜图案","cat":"book"},{"icon":"flow_pottery_sherd","tex":"textures/items/flow_pottery_sherd","name":"涡流纹样陶片","cat":"book"},{"icon":"item_frame","tex":"textures/items/item_frame","name":"物品展示框","cat":"other"},{"icon":"melon","tex":"textures/items/melon","name":"西瓜片","cat":"pill"},{"icon":"seeds_melon","tex":"textures/items/seeds_melon","name":"西瓜种子","cat":"pill"},{"icon":"netherite_ingot","tex":"textures/items/netherite_ingot","name":"下界合金锭","cat":"material"},{"icon":"netherite_horse_armor","tex":"textures/items/netherite_horse_armor","name":"下界合金马铠","cat":"armor"},{"icon":"netherite_spear","tex":"textures/items/spear/netherite_spear","name":"下界合金矛","cat":"weapon"},{"icon":"netherite_upgrade_smithing_template","tex":"textures/items/netherite_upgrade_smithing_template","name":"下界合金升级","cat":"book"},{"icon":"netherite_scrap","tex":"textures/items/netherite_scrap","name":"下界合金碎片","cat":"material"},{"icon":"netherite_nautilus_armor","tex":"textures/items/nautilus_armor/netherite_nautilus_armor","name":"下界合金鹦鹉螺盔甲","cat":"armor"},{"icon":"nether_sprouts","tex":"textures/items/nether_sprouts","name":"下界苗","cat":"other"},{"icon":"quartz","tex":"textures/items/quartz","name":"下界石英","cat":"material"},{"icon":"nether_wart","tex":"textures/items/nether_wart","name":"下界疣","cat":"other"},{"icon":"nether_star","tex":"textures/items/nether_star","name":"下界之星","cat":"pill"},{"icon":"netherbrick","tex":"textures/items/netherbrick","name":"下界砖","cat":"material"},{"icon":"string","tex":"textures/items/string","name":"线","cat":"material"},{"icon":"bolt_armor_trim_smithing_template","tex":"textures/items/bolt_armor_trim_smithing_template","name":"镶铆盔甲纹饰","cat":"book"},{"icon":"wayfinder_armor_trim_smithing_template","tex":"textures/items/wayfinder_armor_trim_smithing_template","name":"向导盔甲纹饰","cat":"book"},{"icon":"sign","tex":"textures/items/sign","name":"橡木告示牌","cat":"other"},{"icon":"wooden_door","tex":"textures/items/door_wood","name":"橡木门","cat":"other"},{"icon":"sign_oak_hanging","tex":"textures/items/oak_hanging_sign","name":"橡木悬挂告示牌","cat":"other"},{"icon":"wheat","tex":"textures/items/wheat","name":"小麦","cat":"other"},{"icon":"seeds_wheat","tex":"textures/items/seeds_wheat","name":"小麦种子","cat":"other"},{"icon":"heartbreak_pottery_sherd","tex":"textures/items/heartbreak_pottery_sherd","name":"心碎纹样陶片","cat":"book"},{"icon":"snort_pottery_sherd","tex":"textures/items/snort_pottery_sherd","name":"嗅探纹样陶片","cat":"book"},{"icon":"breeze_rod","tex":"textures/items/breeze_rod","name":"旋风棒","cat":"weapon"},{"icon":"guster_banner_pattern","tex":"textures/items/guster_banner_pattern","name":"旋风旗帜图案","cat":"book"},{"icon":"guster_pottery_sherd","tex":"textures/items/guster_pottery_sherd","name":"旋风纹样陶片","cat":"book"},{"icon":"snowball","tex":"textures/items/snowball","name":"雪球","cat":"other"},{"icon":"fireworks_charge","tex":"textures/items/fireworks_charge","name":"烟花","cat":"other"},{"icon":"magma_cream","tex":"textures/items/magma_cream","name":"岩浆膏","cat":"pill"},{"icon":"eye_armor_trim_smithing_template","tex":"textures/items/eye_armor_trim_smithing_template","name":"眼眸盔甲纹饰","cat":"book"},{"icon":"fireworks","tex":"textures/items/fireworks","name":"焰火火箭","cat":"other"},{"icon":"oxidized_copper_door","tex":"textures/items/oxidized_copper_door","name":"氧化铜门","cat":"other"},{"icon":"tipped_arrow","tex":"textures/items/tipped_arrow","name":"药箭","cat":"weapon"},{"icon":"potion_bottle_drinkable","tex":"textures/items/potion_bottle_drinkable","name":"药水","cat":"pill"},{"icon":"potion_overlay","tex":"textures/items/potion_overlay","name":"药水液体叠加层","cat":"pill"},{"icon":"record_11","tex":"textures/items/record_11","name":"音乐唱片","cat":"book"},{"icon":"record_13","tex":"textures/items/record_13","name":"音乐唱片","cat":"book"},{"icon":"record_5","tex":"textures/items/record_5","name":"音乐唱片","cat":"book"},{"icon":"record_blocks","tex":"textures/items/record_blocks","name":"音乐唱片","cat":"book"},{"icon":"record_bounce","tex":"textures/items/music_disc_bounce","name":"音乐唱片","cat":"book"},{"icon":"record_cat","tex":"textures/items/record_cat","name":"音乐唱片","cat":"book"},{"icon":"record_chirp","tex":"textures/items/record_chirp","name":"音乐唱片","cat":"book"},{"icon":"record_creator","tex":"textures/items/music_disc_creator","name":"音乐唱片","cat":"book"},{"icon":"record_creator_music_box","tex":"textures/items/music_disc_creator_music_box","name":"音乐唱片","cat":"book"},{"icon":"record_far","tex":"textures/items/record_far","name":"音乐唱片","cat":"book"},{"icon":"record_lava_chicken","tex":"textures/items/music_disc_lava_chicken","name":"音乐唱片","cat":"book"},{"icon":"record_mall","tex":"textures/items/record_mall","name":"音乐唱片","cat":"book"},{"icon":"record_mellohi","tex":"textures/items/record_mellohi","name":"音乐唱片","cat":"book"},{"icon":"record_otherside","tex":"textures/items/record_otherside","name":"音乐唱片","cat":"book"},{"icon":"record_pigstep","tex":"textures/items/record_pigstep","name":"音乐唱片","cat":"book"},{"icon":"record_precipice","tex":"textures/items/music_disc_precipice","name":"音乐唱片","cat":"book"},{"icon":"record_relic","tex":"textures/items/music_disc_relic","name":"音乐唱片","cat":"book"},{"icon":"record_stal","tex":"textures/items/record_stal","name":"音乐唱片","cat":"book"},{"icon":"record_strad","tex":"textures/items/record_strad","name":"音乐唱片","cat":"book"},{"icon":"record_tears","tex":"textures/items/music_disc_tears","name":"音乐唱片","cat":"book"},{"icon":"record_wait","tex":"textures/items/record_wait","name":"音乐唱片","cat":"book"},{"icon":"record_ward","tex":"textures/items/record_ward","name":"音乐唱片","cat":"book"},{"icon":"cherry_sign","tex":"textures/items/cherry_sign","name":"樱花木告示牌","cat":"other"},{"icon":"cherry_door","tex":"textures/items/cherry_door","name":"樱花木门","cat":"other"},{"icon":"sign_cherry_hanging","tex":"textures/items/cherry_hanging_sign","name":"樱花木悬挂告示牌","cat":"other"},{"icon":"nautilus_shell","tex":"textures/items/nautilus","name":"鹦鹉螺壳","cat":"material"},{"icon":"glow_item_frame","tex":"textures/items/glow_item_frame","name":"荧光物品展示框","cat":"other"},{"icon":"glowstone_dust","tex":"textures/items/glowstone_dust","name":"荧石粉","cat":"material"},{"icon":"campfire","tex":"textures/items/campfire","name":"营火","cat":"other"},{"icon":"silence_armor_trim_smithing_template","tex":"textures/items/silence_armor_trim_smithing_template","name":"幽静盔甲纹饰","cat":"book"},{"icon":"feather","tex":"textures/items/feather","name":"羽毛","cat":"material"},{"icon":"sign_spruce","tex":"textures/items/sign_spruce","name":"云杉木告示牌","cat":"other"},{"icon":"spruce_door","tex":"textures/items/door_spruce","name":"云杉木门","cat":"other"},{"icon":"sign_spruce_hanging","tex":"textures/items/spruce_hanging_sign","name":"云杉木悬挂告示牌","cat":"other"},{"icon":"prize_pottery_sherd","tex":"textures/items/prize_pottery_sherd","name":"珍宝纹样陶片","cat":"book"},{"icon":"spider_eye","tex":"textures/items/spider_eye","name":"蜘蛛眼","cat":"pill"},{"icon":"paper","tex":"textures/items/paper","name":"纸","cat":"book"},{"icon":"compass_item","tex":"textures/items/compass_item","name":"指南针","cat":"tool"},{"icon":"friend_pottery_sherd","tex":"textures/items/friend_pottery_sherd","name":"挚友纹样陶片","cat":"book"},{"icon":"potion_bottle_lingering","tex":"textures/items/potion_bottle_lingering","name":"滞留药水","cat":"pill"},{"icon":"mace","tex":"textures/items/mace","name":"重锤","cat":"weapon"},{"icon":"snout_armor_trim_smithing_template","tex":"textures/items/snout_armor_trim_smithing_template","name":"猪鼻盔甲纹饰","cat":"book"},{"icon":"piglin_banner_pattern","tex":"textures/items/piglin_banner_pattern","name":"猪鼻旗帜图案","cat":"book"},{"icon":"pitcher_pod","tex":"textures/items/pitcher_pod","name":"猪笼草荚果","cat":"other"},{"icon":"bamboo_door","tex":"textures/items/bamboo_door","name":"竹门","cat":"other"},{"icon":"bamboo_sign","tex":"textures/items/bamboo_sign","name":"竹制告示牌","cat":"other"},{"icon":"sign_bamboo_hanging","tex":"textures/items/bamboo_hanging_sign","name":"竹制悬挂告示牌","cat":"other"},{"icon":"field_masoned_banner_pattern","tex":"textures/items/field_masoned_banner_pattern","name":"砖纹旗帜图案","cat":"book"},{"icon":"crossbow_pulling","tex":"textures/items/crossbow_pulling_0","name":"装填弩状态","cat":"weapon"},{"icon":"recovery_compass","tex":"textures/items/recovery_compass_item","name":"追溯指针","cat":"tool"},{"icon":"bundle_purple","tex":"textures/items/bundle_purple","name":"紫色收纳袋","cat":"tool"},{"icon":"bundle_purple_open_back","tex":"textures/items/bundle_purple_open_back","name":"紫色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_purple_open_front","tex":"textures/items/bundle_purple_open_front","name":"紫色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_purple","tex":"textures/items/harness/harness_purple","name":"紫色挽具","cat":"armor"},{"icon":"amethyst_shard","tex":"textures/items/amethyst_shard","name":"紫水晶碎片","cat":"material"},{"icon":"chorus_fruit","tex":"textures/items/chorus_fruit","name":"紫颂果","cat":"pill"},{"icon":"brown_egg","tex":"textures/items/brown_egg","name":"棕色蛋","cat":"other"},{"icon":"bundle_brown","tex":"textures/items/bundle_brown","name":"棕色收纳袋","cat":"tool"},{"icon":"bundle_brown_open_back","tex":"textures/items/bundle_brown_open_back","name":"棕色收纳袋（展开背层）","cat":"tool"},{"icon":"bundle_brown_open_front","tex":"textures/items/bundle_brown_open_front","name":"棕色收纳袋（展开前层）","cat":"tool"},{"icon":"harness_brown","tex":"textures/items/harness/harness_brown","name":"棕色挽具","cat":"armor"},{"icon":"diamond","tex":"textures/items/diamond","name":"钻石","cat":"material"},{"icon":"diamond_horse_armor","tex":"textures/items/diamond_horse_armor","name":"钻石马铠","cat":"armor"},{"icon":"diamond_spear","tex":"textures/items/spear/diamond_spear","name":"钻石矛","cat":"weapon"},{"icon":"diamond_nautilus_armor","tex":"textures/items/nautilus_armor/diamond_nautilus_armor","name":"钻石鹦鹉螺盔甲","cat":"armor"},{"icon":"mojang_banner_pattern","tex":"textures/items/mojang_banner_pattern","name":"Mojang 徽标旗帜图案","cat":"book"}];
+
+</script>
+  <script>
+
+const REALM_OPTIONS = [
+  [1, "练气初期"], [2, "练气中期"], [3, "练气后期"], [4, "练气圆满"],
+  [5, "筑基初期"], [6, "筑基中期"], [7, "筑基后期"], [8, "筑基圆满"],
+  [9, "金丹初期"], [10, "金丹中期"], [11, "金丹后期"], [12, "金丹圆满"],
+  [13, "元婴初期"], [14, "元婴中期"], [15, "元婴后期"], [16, "元婴圆满"],
+  [17, "化神初期"], [18, "化神中期"], [19, "化神后期"], [20, "化神圆满"],
+];
+
+const ATTRIBUTES = [
+  { id: "maxHealth", label: "生命上限", legacy: "hp2" },
+  { id: "maxMana", label: "灵力上限", legacy: "ll2" },
+  { id: "attack", label: "攻击力", legacy: "atk" },
+  { id: "defense", label: "防御力", legacy: "fy" },
+  { id: "healthRegen", label: "回血", legacy: "hx" },
+  { id: "manaRegen", label: "回灵", legacy: "hl" },
+  { id: "lifeSteal", label: "吸血率(%)", legacy: "xx" },
+  { id: "criticalChance", label: "暴击率(%)", legacy: "bj" },
+  { id: "criticalDamage", label: "暴击加成(%)", legacy: "bs" },
+  { id: "criticalResistance", label: "免暴率(%)", legacy: "mb" },
+  { id: "criticalDamageReduction", label: "爆伤减免(%)", legacy: "bsjm" },
+  { id: "evasion", label: "闪避率(%)", legacy: "sb" },
+  { id: "accuracy", label: "命中率(%)", legacy: "mz" },
+  { id: "trueDamage", label: "真伤", legacy: "zs" },
+  { id: "mitigation", label: "减伤率(%)", legacy: "atkjm" },
+  { id: "luck", label: "幸运", legacy: "xy" },
+];
+
+const MC_COLORS = {
+  "0": "#000000", "1": "#0000aa", "2": "#00aa00", "3": "#00aaaa",
+  "4": "#aa0000", "5": "#aa00aa", "6": "#ffaa00", "7": "#aaaaaa",
+  "8": "#555555", "9": "#5555ff", a: "#55ff55", b: "#55ffff",
+  c: "#ff5555", d: "#ff55ff", e: "#ffff55", f: "#ffffff", g: "#ddd605",
+};
+
+const PALETTE_ITEMS = [
+  ["§f", "白", "#ffffff"], ["§7", "灰", "#aaaaaa"], ["§a", "绿", "#55ff55"], ["§2", "深绿", "#00aa00"],
+  ["§b", "青", "#55ffff"], ["§3", "深青", "#00aaaa"], ["§9", "蓝", "#5555ff"], ["§e", "黄", "#ffff55"],
+  ["§6", "金", "#ffaa00"], ["§g", "矿金", "#ddd605"], ["§c", "红", "#ff5555"], ["§4", "深红", "#aa0000"],
+  ["§d", "粉", "#ff55ff"], ["§5", "紫", "#aa00aa"], ["§l", "粗体", null], ["§o", "斜体", null], ["§r", "重置", null],
+];
+
+const VANILLA_RP_SOURCES = [
+  "https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack",
+  "https://cdn.jsdelivr.net/gh/Mojang/bedrock-samples@main/resource_pack",
+];
+
+const VANILLA_ICONS = Array.isArray(window.VANILLA_ICONS) ? window.VANILLA_ICONS : [];
+const VANILLA_TEX_BY_ICON = new Map(VANILLA_ICONS.map((v) => [v.icon, v.tex]));
+
+const FALLBACK_SVGS = {
+  technique: "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><rect x=\"3\" y=\"2\" width=\"10\" height=\"12\" fill=\"#6b3e26\"/><rect x=\"4\" y=\"3\" width=\"8\" height=\"10\" fill=\"#a05a2c\"/><rect x=\"5\" y=\"4\" width=\"6\" height=\"8\" fill=\"#f3e5ab\"/><rect x=\"6\" y=\"6\" width=\"4\" height=\"1\" fill=\"#38bdf8\"/><rect x=\"6\" y=\"8\" width=\"4\" height=\"1\" fill=\"#38bdf8\"/><rect x=\"3\" y=\"2\" width=\"2\" height=\"12\" fill=\"#4a2816\"/></svg>"),
+  weapon: "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><rect x=\"11\" y=\"2\" width=\"3\" height=\"3\" fill=\"#7dd3fc\"/><rect x=\"9\" y=\"4\" width=\"3\" height=\"3\" fill=\"#38bdf8\"/><rect x=\"7\" y=\"6\" width=\"3\" height=\"3\" fill=\"#0ea5e9\"/><rect x=\"5\" y=\"8\" width=\"3\" height=\"3\" fill=\"#0284c7\"/><rect x=\"3\" y=\"9\" width=\"4\" height=\"2\" fill=\"#f59e0b\"/><rect x=\"2\" y=\"12\" width=\"2\" height=\"2\" fill=\"#78350f\"/></svg>"),
+  armor: "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><rect x=\"2\" y=\"3\" width=\"4\" height=\"4\" fill=\"#94a3b8\"/><rect x=\"10\" y=\"3\" width=\"4\" height=\"4\" fill=\"#94a3b8\"/><rect x=\"4\" y=\"4\" width=\"8\" height=\"9\" fill=\"#cbd5e1\"/><rect x=\"6\" y=\"3\" width=\"4\" height=\"2\" fill=\"#1e293b\"/><rect x=\"6\" y=\"7\" width=\"4\" height=\"4\" fill=\"#38bdf8\"/></svg>"),
+};
+
+const $ = (id) => document.getElementById(id);
+
+let currentKind = "technique";
+let itemsDirHandle = null;
+let loadedBaseJson = null;
+let loadedRelPath = "";
+let scannedItems = new Map();
+let usedTypes = { technique: {}, weapon: {}, armor: {} };
+let customImageDataUrl = "";
+let lastFocusedInput = null;
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+function vanillaTextureUrls(iconName) {
+  const clean = String(iconName || "").replace(/^minecraft:/, "").trim();
+  if (!clean) return [];
+  const texPath = VANILLA_TEX_BY_ICON.get(clean) || ("textures/items/" + clean);
+  const encoded = texPath.split("/").map(encodeURIComponent).join("/");
+  return VANILLA_RP_SOURCES.map((base) => base + "/" + encoded + ".png");
+}
+
+function loadImgWithFallback(imgEl, urls, fallbackSrc, hideOnFail = false) {
+  imgEl.style.visibility = "visible";
+  let idx = 0;
+  const tryNext = () => {
+    if (idx < urls.length) {
+      imgEl.onerror = tryNext;
+      imgEl.src = urls[idx++];
+    } else {
+      imgEl.onerror = null;
+      if (hideOnFail) imgEl.style.visibility = "hidden";
+      else imgEl.src = fallbackSrc;
+    }
+  };
+  tryNext();
+}
+
+function renderMinecraftText(text) {
+  const lines = String(text || "").split("\n");
+  return lines.map((line) => {
+    let color = "#ffffff";
+    let bold = false;
+    let italic = false;
+    let out = "";
+    let buf = "";
+    const flush = () => {
+      if (!buf) return;
+      const escaped = buf.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const style = "color:" + color + ";" + (bold ? "font-weight:700;" : "") + (italic ? "font-style:italic;" : "");
+      out += "<span style=\"" + style + "\">" + escaped + "</span>";
+      buf = "";
+    };
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === "§" && i + 1 < line.length) {
+        const code = line[i + 1].toLowerCase();
+        if (MC_COLORS[code]) { flush(); color = MC_COLORS[code]; bold = false; italic = false; i++; continue; }
+        if (code === "l") { flush(); bold = true; i++; continue; }
+        if (code === "o" || code === "i") { flush(); italic = true; i++; continue; }
+        if (code === "r") { flush(); color = "#ffffff"; bold = false; italic = false; i++; continue; }
+      }
+      buf += line[i];
+    }
+    flush();
+    return out || "&nbsp;";
+  }).join("<br/>");
+}
+
+function readStatsMap() {
+  const map = {};
+  for (const attr of ATTRIBUTES) {
+    const raw = $("stat_" + attr.id).value.trim();
+    if (!raw) continue;
+    const num = Number(raw);
+    if (Number.isInteger(num)) map[attr.id] = num;
+  }
+  return map;
+}
+
+function buildItemJson() {
+  const id = $("itemId").value.trim() || ((currentKind === "technique" ? "gf" : "gold") + ":custom_item");
+  const group = $("menuGroup").value.trim() || "minecraft:itemGroup.name.bed";
+  const normalizedGroup = group.includes(":") ? group : ("minecraft:" + group);
+  const icon = $("iconName").value.trim() || "book_normal";
+  const title = $("displayTitle").value;
+  const lore = $("displayLore").value;
+  const displayValue = lore ? (title + "\n" + lore) : title;
+  const stats = readStatsMap();
+
+  const preserveBase = loadedBaseJson && $("savePath").value.trim() === loadedRelPath;
+  const baseComp = preserveBase ? JSON.parse(JSON.stringify(loadedBaseJson["minecraft:item"]?.components || {})) : {};
+  delete baseComp["gold:technique"];
+  delete baseComp["gold:weapon"];
+  delete baseComp["gold:armor"];
+  delete baseComp["minecraft:glint"];
+
+  const components = {
+    ...baseComp,
+    "minecraft:display_name": { value: displayValue },
+    "minecraft:icon": icon,
+  };
+  if ($("glint").checked) components["minecraft:glint"] = true;
+
+  if (currentKind === "technique") {
+    const prevTech = preserveBase ? (loadedBaseJson["minecraft:item"]?.components?.["gold:technique"] || {}) : {};
+    const tech = {
+      ...prevTech,
+      type: Number($("techType").value) || 201,
+      name: $("techName").value.trim() || "未命名功法",
+      tier: $("techTier").value.trim() || "§2练气",
+      minRealm: Number($("techMinRealm").value) || 1,
+      duration: Number($("techDuration").value) || 600,
+      manaCost: Number($("techManaCost").value) || 0,
+      attributes: stats,
+    };
+    const scaleOnline = $("techScaleOnline").value.split(",").map((s) => s.trim()).filter(Boolean);
+    if (scaleOnline.length) tech.scaleWithOnline = scaleOnline;
+    else delete tech.scaleWithOnline;
+    const tId = Number($("techTreasureId").value);
+    const tMult = Number($("techTreasureMult").value);
+    if (tId > 0 && tMult > 0) tech.treasureBonus = { type: tId, multiplier: tMult };
+    else delete tech.treasureBonus;
+    components["gold:technique"] = tech;
+  } else if (currentKind === "weapon") {
+    const mode = $("weaponMode").value;
+    const weapon = {
+      type: Number($("weaponType").value) || 1001,
+      name: $("weaponName").value.trim() || "未命名武器",
+      cooldown: mode === "projectile" ? 0 : (Number($("weaponCooldown").value) || 0),
+      stats,
+    };
+    const display = $("weaponDisplay").value.trim();
+    if (display) weapon.display = display;
+    if (mode === "projectile") weapon.projectile = $("weaponProjectile").value.trim() || "minecraft:arrow";
+    else if (mode !== "melee") {
+      weapon.skill = mode;
+      weapon.display = "minecraft:fishing_rod";
+    }
+    components["minecraft:max_stack_size"] = 1;
+    components["gold:weapon"] = weapon;
+  } else if (currentKind === "armor") {
+    const slot = $("armorSlot").value;
+    components["minecraft:max_stack_size"] = 1;
+    components["minecraft:wearable"] = { slot, protection: stats.defense ?? 0 };
+    components["gold:armor"] = {
+      type: Number($("armorType").value) || 1001,
+      name: $("armorName").value.trim() || "未命名防具",
+      stats,
+    };
+  }
+
+  return {
+    format_version: "1.21.130",
+    "minecraft:item": {
+      description: {
+        identifier: id,
+        menu_category: {
+          category: currentKind === "technique" ? "items" : "equipment",
+          group: normalizedGroup,
+          is_hidden_in_commands: false,
+        },
+      },
+      components,
+    },
+  };
+}
+
+function updateConflictBadges() {
+  const check = (kind, inputId, badgeId) => {
+    const val = $(inputId).value.trim();
+    const badge = $(badgeId);
+    const used = usedTypes[kind]?.[val];
+    if (!val) {
+      badge.textContent = "";
+      badge.className = "badge";
+    } else if (used && used.path !== $("savePath").value.trim()) {
+      badge.textContent = "⚠ 编号 " + val + " 已占用（" + used.name + "）";
+      badge.className = "badge warn";
+    } else {
+      badge.textContent = "✓ 编号 " + val + " 可用";
+      badge.className = "badge ok";
+    }
+  };
+  check("technique", "techType", "typeConflictHint");
+  check("weapon", "weaponType", "weaponConflictHint");
+  check("armor", "armorType", "armorConflictHint");
+}
+
+function updatePreview() {
+  const json = buildItemJson();
+  const displayText = json["minecraft:item"].components["minecraft:display_name"].value;
+  $("mcTooltip").innerHTML = renderMinecraftText(displayText);
+  $("jsonOutput").textContent = JSON.stringify(json, null, 2);
+  $("glintOverlay").style.display = $("glint").checked ? "block" : "none";
+  $("previewMeta").textContent = json["minecraft:item"].description.identifier + " · " + $("savePath").value.trim();
+
+  const iconImg = $("previewIcon");
+  const iconName = $("iconName").value.trim();
+  if (customImageDataUrl) {
+    iconImg.onerror = null;
+    iconImg.src = customImageDataUrl;
+  } else if (iconName) {
+    loadImgWithFallback(iconImg, vanillaTextureUrls(iconName), FALLBACK_SVGS[currentKind], false);
+  } else {
+    iconImg.onerror = null;
+    iconImg.src = FALLBACK_SVGS[currentKind];
+  }
+  updateConflictBadges();
+}
+
+function clearStats() {
+  for (const attr of ATTRIBUTES) $("stat_" + attr.id).value = "";
+}
+
+function switchKind(kind, resetDefaults = false) {
+  currentKind = kind;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.kind === kind));
+  document.querySelectorAll(".kind-panel").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== kind));
+  if (resetDefaults) {
+    loadedBaseJson = null;
+    loadedRelPath = "";
+    applyKindDefaults(kind);
+  }
+  updatePreview();
+}
+
+function applyKindDefaults(kind) {
+  if (kind === "technique") {
+    $("itemId").value = "gf:new_technique";
+    $("savePath").value = "gf/new_technique.json";
+    $("iconName").value = "book_normal";
+    $("menuGroup").value = "minecraft:itemGroup.name.bed";
+    $("displayTitle").value = "§r[§aC§r] 九霄御雷诀§r";
+    $("displayLore").value = "\n引九天雷霆淬炼肉身\n\n§e修行时间: 600s\n§e所需灵力: x5\n\n§9学习此功法可以：\n§9+80 攻击力\n§9+10% 暴击率";
+    $("techName").value = "九霄御雷诀";
+    $("techType").value = "201";
+    $("techTier").value = "§7筑基";
+    $("techMinRealm").value = "5";
+    $("techDuration").value = "600";
+    $("techManaCost").value = "5";
+    clearStats();
+    $("stat_attack").value = "80";
+    $("stat_criticalChance").value = "10";
+  } else if (kind === "weapon") {
+    $("itemId").value = "gold:qingfeng_sword";
+    $("savePath").value = "weapons/qingfeng_sword.json";
+    $("iconName").value = "diamond_sword";
+    $("menuGroup").value = "minecraft:itemGroup.name.sword";
+    $("displayTitle").value = "§b§l青锋灵剑§r";
+    $("displayLore").value = "\n§7剑气纵横三千里\n\n§6+45 攻击力\n§e+8% 暴击率";
+    $("weaponName").value = "青锋灵剑";
+    $("weaponType").value = "1001";
+    $("weaponMode").value = "melee";
+    $("weaponCooldown").value = "8";
+    clearStats();
+    $("stat_attack").value = "45";
+    $("stat_criticalChance").value = "8";
+  } else {
+    $("itemId").value = "gold:xuantie_robe";
+    $("savePath").value = "armor/xuantie_robe.json";
+    $("iconName").value = "iron_chestplate";
+    $("menuGroup").value = "minecraft:itemGroup.name.chestplate";
+    $("displayTitle").value = "§7§l玄铁道袍§r";
+    $("displayLore").value = "\n§7以百炼玄铁织就\n\n§a+35 防御力\n§c+300 生命上限";
+    $("armorName").value = "玄铁道袍";
+    $("armorType").value = "1001";
+    $("armorSlot").value = "slot.armor.chest";
+    clearStats();
+    $("stat_defense").value = "35";
+    $("stat_maxHealth").value = "300";
+  }
+}
+
+function autoGenerateLore() {
+  const stats = readStatsMap();
+  const lines = [""];
+  if (currentKind === "technique") {
+    lines.push("§e修行时间: " + ($("techDuration").value || 600) + "s");
+    lines.push("§e所需灵力: x" + ($("techManaCost").value || 0));
+    lines.push("");
+    lines.push("§9学习此功法可以：");
+    for (const attr of ATTRIBUTES) {
+      if (stats[attr.id] !== undefined) {
+        const sign = stats[attr.id] >= 0 ? "+" : "";
+        lines.push("§9" + sign + stats[attr.id] + "  " + attr.label);
+      }
+    }
+  } else {
+    lines.push(currentKind === "weapon" ? "§6武器属性：" : "§a防具属性：");
+    for (const attr of ATTRIBUTES) {
+      if (stats[attr.id] !== undefined) {
+        const sign = stats[attr.id] >= 0 ? "+" : "";
+        lines.push("§f" + sign + stats[attr.id] + " " + attr.label);
+      }
+    }
+  }
+  $("displayLore").value = lines.join("\n");
+  updatePreview();
+}
+
+async function scanDirectoryHandle(dirHandle, prefix = "") {
+  for await (const [name, handle] of dirHandle.entries()) {
+    const rel = prefix ? (prefix + "/" + name) : name;
+    if (handle.kind === "directory") {
+      await scanDirectoryHandle(handle, rel);
+    } else if (handle.kind === "file" && name.endsWith(".json")) {
+      try {
+        const file = await handle.getFile();
+        const json = JSON.parse(await file.text());
+        const item = json["minecraft:item"];
+        if (!item?.description?.identifier) continue;
+        const comp = item.components || {};
+        let kind = "other";
+        if (comp["gold:technique"]) {
+          kind = "technique";
+          usedTypes.technique[comp["gold:technique"].type] = { name: comp["gold:technique"].name || rel, path: rel };
+        } else if (comp["gold:weapon"]) {
+          kind = "weapon";
+          usedTypes.weapon[comp["gold:weapon"].type] = { name: comp["gold:weapon"].name || rel, path: rel };
+        } else if (comp["gold:armor"]) {
+          kind = "armor";
+          usedTypes.armor[comp["gold:armor"].type] = { name: comp["gold:armor"].name || rel, path: rel };
+        }
+        scannedItems.set(rel, { path: rel, id: item.description.identifier, kind, json });
+      } catch {}
+    }
+  }
+}
+
+async function refreshItemsDirectory() {
+  if (!itemsDirHandle) return;
+  scannedItems = new Map();
+  usedTypes = { technique: {}, weapon: {}, armor: {} };
+  await scanDirectoryHandle(itemsDirHandle);
+  const sel = $("existingSelect");
+  const sorted = Array.from(scannedItems.values()).sort((a, b) => a.path.localeCompare(b.path));
+  sel.innerHTML = "<option value=\"\">已加载 " + sorted.length + " 个物品（点击编辑）...</option>";
+  for (const item of sorted) {
+    const opt = document.createElement("option");
+    opt.value = item.path;
+    const tag = item.kind === "technique" ? "📜" : item.kind === "weapon" ? "⚔" : item.kind === "armor" ? "🛡" : "📦";
+    opt.textContent = tag + " " + item.path + " (" + item.id + ")";
+    sel.appendChild(opt);
+  }
+  updatePreview();
+}
+
+function loadItemObject(relPath, data) {
+  const item = data?.["minecraft:item"];
+  if (!item) return;
+  loadedBaseJson = data;
+  loadedRelPath = relPath;
+  const comp = item.components || {};
+
+  $("itemId").value = item.description?.identifier || "";
+  $("savePath").value = relPath;
+  $("iconName").value = typeof comp["minecraft:icon"] === "string" ? comp["minecraft:icon"] : (comp["minecraft:icon"]?.textures?.default || "");
+  $("menuGroup").value = item.description?.menu_category?.group || "";
+  $("glint").checked = Boolean(comp["minecraft:glint"]);
+
+  const disp = comp["minecraft:display_name"]?.value || "";
+  const [first, ...rest] = disp.split("\n");
+  $("displayTitle").value = first || "";
+  $("displayLore").value = rest.join("\n");
+
+  clearStats();
+  const fillStats = (obj = {}) => {
+    for (const attr of ATTRIBUTES) {
+      const v = obj[attr.id] ?? obj[attr.legacy];
+      if (v !== undefined) $("stat_" + attr.id).value = String(v);
+    }
+  };
+
+  if (comp["gold:technique"]) {
+    const t = comp["gold:technique"];
+    switchKind("technique", false);
+    $("techName").value = t.name || "";
+    $("techType").value = t.type ?? "";
+    $("techTier").value = t.tier || "§2练气";
+    $("techMinRealm").value = String(t.minRealm ?? 1);
+    $("techDuration").value = t.duration ?? 600;
+    $("techManaCost").value = t.manaCost ?? 0;
+    $("techScaleOnline").value = Array.isArray(t.scaleWithOnline) ? t.scaleWithOnline.join(",") : "";
+    $("techTreasureId").value = t.treasureBonus?.type ?? "";
+    $("techTreasureMult").value = t.treasureBonus?.multiplier ?? "";
+    fillStats(t.attributes);
+  } else if (comp["gold:weapon"]) {
+    const w = comp["gold:weapon"];
+    switchKind("weapon", false);
+    $("weaponName").value = w.name || "";
+    $("weaponType").value = w.type ?? "";
+    $("weaponMode").value = w.skill ? w.skill : w.projectile ? "projectile" : "melee";
+    $("weaponCooldown").value = w.cooldown ?? 10;
+    $("weaponDisplay").value = w.display || "";
+    $("weaponProjectile").value = w.projectile || "";
+    fillStats(w.stats);
+  } else if (comp["gold:armor"]) {
+    const a = comp["gold:armor"];
+    switchKind("armor", false);
+    $("armorName").value = a.name || "";
+    $("armorType").value = a.type ?? "";
+    $("armorSlot").value = comp["minecraft:wearable"]?.slot || "slot.armor.chest";
+    fillStats(a.stats);
+  }
+  updatePreview();
+  showToast("已加载 " + relPath);
+}
+
+async function saveToDirectoryOrDownload() {
+  const relPath = $("savePath").value.trim().replaceAll("\\", "/").replace(/^\/+/, "");
+  const jsonText = JSON.stringify(buildItemJson(), null, 2) + "\n";
+
+  if (itemsDirHandle && relPath && relPath.endsWith(".json") && !relPath.includes("..")) {
+    try {
+      const parts = relPath.split("/");
+      const fileName = parts.pop();
+      let dir = itemsDirHandle;
+      for (const seg of parts) dir = await dir.getDirectoryHandle(seg, { create: true });
+      const fileHandle = await dir.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(jsonText);
+      await writable.close();
+      await refreshItemsDirectory();
+      showToast("已直接保存到 items/" + relPath);
+      return;
+    } catch (error) {
+      showToast("目录写入失败，已改为下载：" + error.message);
+    }
+  }
+
+  const blob = new Blob([jsonText], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (relPath.split("/").pop()) || "item.json";
+  a.click();
+  showToast(itemsDirHandle ? "已下载 JSON" : "未关联 items/ 文件夹，已改为直接下载 JSON");
+}
+
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = () => { customImageDataUrl = String(reader.result || ""); updatePreview(); };
+  reader.readAsDataURL(file);
+}
+
+function initUI() {
+  const realmSel = $("techMinRealm");
+  for (const [lv, label] of REALM_OPTIONS) {
+    const opt = document.createElement("option");
+    opt.value = String(lv);
+    opt.textContent = lv + " - " + label;
+    realmSel.appendChild(opt);
+  }
+
+  const pal = $("colorPalette");
+  for (const [code, label, hex] of PALETTE_ITEMS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch";
+    btn.innerHTML = (hex ? "<span class=\"dot\" style=\"background:" + hex + "\"></span>" : "") + label;
+    btn.onclick = () => {
+      const target = lastFocusedInput || $("displayTitle");
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      target.value = target.value.slice(0, start) + code + target.value.slice(end);
+      target.focus();
+      target.setSelectionRange(start + code.length, start + code.length);
+      updatePreview();
+    };
+    pal.appendChild(btn);
+  }
+
+  const grid = $("statsGrid");
+  for (const attr of ATTRIBUTES) {
+    const wrap = document.createElement("label");
+    wrap.innerHTML = "<span>" + attr.label + "</span><input id=\"stat_" + attr.id + "\" type=\"number\" placeholder=\"" + attr.legacy + "\" />";
+    grid.appendChild(wrap);
+  }
+
+  for (const id of ["displayTitle", "displayLore", "techTier"]) {
+    $(id).addEventListener("focus", (e) => { lastFocusedInput = e.target; });
+  }
+
+  document.querySelector(".editor-pane").addEventListener("input", updatePreview);
+  document.querySelector(".editor-pane").addEventListener("change", updatePreview);
+  document.querySelectorAll(".tab").forEach((btn) => btn.addEventListener("click", () => switchKind(btn.dataset.kind, true)));
+
+  $("openDirBtn").addEventListener("click", async () => {
+    if (!window.showDirectoryPicker) {
+      return showToast("当前浏览器不支持直接打开文件夹，请使用 Chrome 或 Edge，或用「导入 JSON」/「下载」功能。");
+    }
+    try {
+      itemsDirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+      await refreshItemsDirectory();
+      $("openDirBtn").textContent = "📂 " + itemsDirHandle.name + "/";
+      showToast("已关联文件夹：" + itemsDirHandle.name + "/（支持直接保存与覆盖更新）");
+    } catch {}
+  });
+
+  $("importJsonInput").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      loadItemObject(file.name, data);
+    } catch {
+      showToast("JSON 文件解析失败");
+    }
+    e.target.value = "";
+  });
+
+  $("existingSelect").addEventListener("change", (e) => {
+    const entry = scannedItems.get(e.target.value);
+    if (entry) loadItemObject(entry.path, entry.json);
+  });
+
+  $("autoDescBtn").addEventListener("click", autoGenerateLore);
+  $("clearStatsBtn").addEventListener("click", () => { clearStats(); updatePreview(); });
+  $("imageUpload").addEventListener("change", (e) => handleImageFile(e.target.files?.[0]));
+  $("clearImageBtn").addEventListener("click", () => { customImageDataUrl = ""; updatePreview(); });
+
+  const slot = $("previewSlot");
+  slot.addEventListener("dragover", (e) => { e.preventDefault(); slot.classList.add("dragover"); });
+  slot.addEventListener("dragleave", () => slot.classList.remove("dragover"));
+  slot.addEventListener("drop", (e) => { e.preventDefault(); slot.classList.remove("dragover"); handleImageFile(e.dataTransfer?.files?.[0]); });
+
+  $("copyJsonBtn").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("jsonOutput").textContent);
+    showToast("已复制 JSON 到剪贴板");
+  });
+  $("downloadJsonBtn").addEventListener("click", () => {
+    const blob = new Blob([$("jsonOutput").textContent + "\n"], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = ($("savePath").value.trim().split("/").pop()) || "item.json";
+    a.click();
+  });
+  $("saveBtn").addEventListener("click", saveToDirectoryOrDownload);
+
+  let activeCat = "all";
+  let lastFilteredIcons = [];
+  const selectIconEntry = (entry) => {
+    customImageDataUrl = "";
+    $("iconName").value = entry.icon;
+    $("iconPickerDialog").close();
+    updatePreview();
+    showToast("已选择原版图标：" + (entry.name ? entry.name + " (" + entry.icon + ")" : entry.icon));
+  };
+  const renderIconPicker = () => {
+    const terms = $("iconSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const gridEl = $("vanillaIconGrid");
+    gridEl.innerHTML = "";
+    const filtered = VANILLA_ICONS.filter((entry) => {
+      if (activeCat !== "all" && entry.cat !== activeCat) return false;
+      if (!terms.length) return true;
+      const hay = ((entry.name || "") + " " + entry.icon).toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+    lastFilteredIcons = filtered;
+    $("iconCountBadge").textContent = "（共 " + filtered.length + " / " + VANILLA_ICONS.length + " 个）";
+    const frag = document.createDocumentFragment();
+    for (const entry of filtered) {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "icon-tile";
+      const img = document.createElement("img");
+      img.alt = entry.name || entry.icon;
+      img.loading = "lazy";
+      loadImgWithFallback(img, vanillaTextureUrls(entry.icon), "", true);
+      const info = document.createElement("div");
+      info.className = "tile-info";
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "tile-name";
+      nameSpan.textContent = entry.name || entry.icon;
+      const idSpan = document.createElement("span");
+      idSpan.className = "tile-id";
+      idSpan.textContent = entry.icon;
+      info.append(nameSpan, idSpan);
+      tile.append(img, info);
+      tile.onclick = () => selectIconEntry(entry);
+      frag.appendChild(tile);
+    }
+    gridEl.appendChild(frag);
+  };
+  $("pickVanillaIconBtn").addEventListener("click", () => { renderIconPicker(); $("iconPickerDialog").showModal(); $("iconSearch").focus(); });
+  $("closeIconPickerBtn").addEventListener("click", () => $("iconPickerDialog").close());
+  const applyIconZoom = (px) => {
+    const clamped = Math.max(20, Math.min(64, Number(px) || 28));
+    $("iconZoomRange").value = String(clamped);
+    $("iconZoomLabel").textContent = clamped + "px";
+    $("vanillaIconGrid").style.setProperty("--icon-size", clamped + "px");
+    $("vanillaIconGrid").style.setProperty("--tile-min", Math.max(150, clamped + 140) + "px");
+  };
+  $("iconZoomRange").addEventListener("input", (e) => applyIconZoom(e.target.value));
+  $("iconZoomOutBtn").addEventListener("click", () => applyIconZoom(Number($("iconZoomRange").value) - 8));
+  $("iconZoomInBtn").addEventListener("click", () => applyIconZoom(Number($("iconZoomRange").value) + 8));
+  $("iconMaximizeBtn").addEventListener("click", () => {
+    const dlg = $("iconPickerDialog");
+    const maximized = dlg.classList.toggle("maximized");
+    $("iconMaximizeBtn").textContent = maximized ? "🗗 还原窗口" : "⛶ 放大窗口";
+  });
+  $("iconSearch").addEventListener("input", renderIconPicker);
+  $("iconSearch").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && lastFilteredIcons.length > 0) { e.preventDefault(); selectIconEntry(lastFilteredIcons[0]); }
+  });
+  $("iconCats").addEventListener("click", (e) => {
+    const btn = e.target.closest(".cat-btn");
+    if (!btn) return;
+    activeCat = btn.dataset.cat;
+    $("iconCats").querySelectorAll(".cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    renderIconPicker();
+  });
+
+  applyKindDefaults("technique");
+  updatePreview();
+}
+
+initUI();
+
+</script>
+</body>
+</html>
