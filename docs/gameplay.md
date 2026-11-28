@@ -50,5 +50,6 @@
 ## 功法与突破
 
 - 按所选功法的境界条件，手持对应功法书并低头开始领悟。读条期间消耗灵力，灵力不足会停住。关闭常驻面板后可看到剩余进度和灵力提示。 [功法条件](../functions/gf.mcfunction) · [领悟提示](../scripts/cultivation-display.js)
+- 同修人数由脚本按在线玩家的功法编号统计，包含自己。新增或调整功法数值时，继续编辑 `djsx.mcfunction` 的功法区。属性校准读取重载后的数值，同修加成仍按人数分摊。 [功法属性表](../functions/djsx.mcfunction) · [同修人数](../scripts/cultivation-display.js)
 - 达到练气丹等物品的要求后进入突破流程。境界分数 `dj = 0～3` 的流程直接进入境界结算。当前筑基入口 `dj = 4` 配置了五轮雷劫。 [试炼状态机](../functions/tpsj.mcfunction)
 - 渡劫时选择热栏第一格的末影珍珠，在判定光标接近目标时使用。输入交给试炼处理，每轮按判定结果和防御结算，最后一轮扣血后仍存活才进入突破结算。 [雷劫扣血](../scripts/main.js) · [境界结算](../functions/djsx.mcfunction)

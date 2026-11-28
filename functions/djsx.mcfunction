@@ -1,9 +1,10 @@
 # 等级属性与突破结算。
-# 本文件只在玩家突破或带“属性校准”标签时运行，用于重算基础属性和境界奖励。
+# 本文件结算突破、属性校准和同修人数变化。
 # 注意：基础属性先按 dj 重置，再叠加功法、筑基奇物等额外来源。
 # 调用来源：
 # - xh.mcfunction 检测 tag=tp：说明突破成功，需要提升境界并扣除修为。
 # - xh.mcfunction 检测 tag=属性校准：说明装备外的永久属性需要重算，但不一定提升境界。
+# - xh.mcfunction 检测 tag=法不可同修：先退回上次的功法加成，再按新人数结算。
 # 重要约定：这里写的是“基础属性”，最终属性仍由 sxjs.mcfunction 叠加装备和临时 buff。
 # 等级属性
 #money 钱       | hp 当前血量 hp2 血上限
@@ -22,6 +23,8 @@
 #初始属性 攻击(atk)=1 防御(fy)=0 tpzt突破状态
 
 #突破系统
+execute as @a[tag="法不可同修"] run function gfrs_reset
+
 # tag=tp 且修为 jy >= jy2 时完成突破：提升 dj、播放反馈、扣除消耗的修为。
 # 低境界可直接突破；筑基前后会被 tpsj.mcfunction 拦截走雷劫流程。
 execute  as @a[tag=tp] if score @s jy >= @s jy2 run scoreboard players add @s dj 1
@@ -430,10 +433,10 @@ execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run s
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players set @s[scores={gf=102}] hxgf 5
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players set @s[scores={gf=102}] hlgf 5
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players set @s[scores={gf=102}] atkgf 5
-execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hp2gf *=  rsa rs
-execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s ll2gf *=  rsa rs
-execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hxgf *=  rsa rs
-execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hlgf *=  rsa rs
+execute as @a[scores={gf=102}] unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hp2gf *= rs rs
+execute as @a[scores={gf=102}] unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s ll2gf *= rs rs
+execute as @a[scores={gf=102}] unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hxgf *= rs rs
+execute as @a[scores={gf=102}] unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hlgf *= rs rs
 # 筑基-沧海游龙功
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players set @s[scores={gf=103}] ll2gf 666
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players set @s[scores={gf=103}] hlgf 30
@@ -459,28 +462,9 @@ execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run s
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # 法不可同修
+execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players add @s gfrs 0
+scoreboard players set @a[scores={gfrs=..0}] gfrs 1
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hp2gf /= @s gfrs
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s ll2gf /= @s gfrs
 execute as @a unless entity @s[tag=!"属性校准",tag=!"法不可同修"] run scoreboard players operation @s hxgf /= @s gfrs

@@ -40,6 +40,7 @@ const REALMS = [
 
 /** @type {Map<string, (number | undefined)[]>} */
 const previousAttributes = new Map();
+let previousOnlineCount;
 
 /** @param {number} id */
 export function treasureLabel(id) {
@@ -173,12 +174,30 @@ system.runInterval(() => {
     groups.set(technique, group);
   }
 
+  const peerObjective = world.scoreboard.getObjective("gfrs");
+  if (players.length !== previousOnlineCount) {
+    const onlineObjective = world.scoreboard.getObjective("rs");
+    if (onlineObjective) {
+      onlineObjective.setScore("rs", players.length);
+      previousOnlineCount = players.length;
+    }
+  }
+
   for (const { player, technique } of players) {
+    const peers = groups.get(technique) ?? [];
+    if (peerObjective) {
+      const count = Math.max(1, peers.length);
+      const previous = peerObjective.getScore(player);
+      if (previous !== count) {
+        peerObjective.setScore(player, count);
+        if ((previous ?? 1) !== count) player.addTag("法不可同修");
+      }
+    }
     notifyAttributeChanges(player);
     if (player.hasTag("tpsj") || score(player, "cd") > 0) continue;
     const panel = score(player, "xqcd");
     if (panel === 4) {
-      showCultivationStatus(player, technique, groups.get(technique) ?? []);
+      showCultivationStatus(player, technique, peers);
     } else if (panel === 0 && player.hasTag("gf")) {
       const remaining = score(player, "gftime");
       if (remaining > 0) showLearning(player, technique, remaining);

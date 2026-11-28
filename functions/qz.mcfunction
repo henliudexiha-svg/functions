@@ -70,16 +70,11 @@ scoreboard objectives add ldjy2 dummy
 scoreboard objectives add gf dummy
 scoreboard objectives add gftime dummy
 # 功法同修人数：gfrs 同时作为功法属性的除数，最低为 1。
-# rs/rsa 用于检测在线人数变化和新上线玩家。
+# SAPI 更新 gfrs 和 rs；虚拟玩家 rsa 记录上次检测的在线人数。
 scoreboard objectives add gfrs dummy
-# 重算过程中的临时同修人数，全部玩家处理完后再写回 gfrs。
-scoreboard objectives add gfrst dummy
 scoreboard objectives add rs dummy
-scoreboard objectives add rsa dummy
 scoreboard players set @a gfrs 1
 scoreboard players set rs rs 0
-scoreboard players set "gfrs_recalc" rs 0
-# 强制 xh.mcfunction 第一次轮询时重算。
 scoreboard players set rsa rs -1
 # 功法独立属性，由 djsx.mcfunction 按 gf 编号写入。
 scoreboard objectives add atkgf dummy
