@@ -18,13 +18,8 @@ execute if score "tick" tick matches 19 run clear @a[tag=!op] bamboo 0
 execute if entity @a[tag=tpsj] run function tpsj
 # tp 表示已经通过突破试炼，或低境界直接突破；属性校准表示需要重新套用境界/功法/奇物属性。
 
-# 总在线人数变化也会影响坐山决。rs 由 SAPI 写入。
-execute unless score rs rs = rsa rs run tag @a[scores={gf=102}] add "法不可同修"
-execute unless score rs rs = rsa rs run scoreboard players operation rsa rs = rs rs
-# 功法人数变化由 SAPI 添加“法不可同修”标签，再由命令函数结算。
 execute if score "10" tick matches 5 if entity @a[tag=tp] run function djsx
 execute if score "10" tick matches 5 if entity @a[tag="属性校准"] run function djsx
-execute if score "10" tick matches 5 if entity @a[tag="法不可同修"] run function djsx
 # sxjs 每秒附近刷新最终属性，供战斗、回复、面板读取。
 execute if score "tick" tick matches 19 run function sxjs
 

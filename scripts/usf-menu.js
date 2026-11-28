@@ -3,7 +3,8 @@ import {
   CommandPermissionLevel, CustomCommandSource, CustomCommandStatus,
   EquipmentSlot, PlayerPermissionLevel, system, world,
 } from "@minecraft/server";
-import { ActionFormData, FormCancelationReason, ModalFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { showForm as show } from "./forms.js";
 import { score } from "./scoreboard.js";
 
 /** @typedef {import("@minecraft/server").Player} Player */
@@ -68,19 +69,6 @@ function schedule(player, action) {
       openMenus.delete(playerId);
     }
   });
-}
-
-/** @template {import("@minecraft/server-ui").FormResponse} Response
- * @param {Player} player @param {{show: (player: Player) => Promise<Response>}} form
- */
-async function show(player, form) {
-  for (let attempt = 0; player.isValid; attempt++) {
-    const result = await form.show(player);
-    if (result.cancelationReason !== FormCancelationReason.UserBusy) return result;
-    if (attempt === 9) throw new Error("请关闭聊天栏或其他界面后重试。");
-    await system.waitTicks(5);
-  }
-  return undefined;
 }
 
 /** @param {string} text @returns {string[]} */

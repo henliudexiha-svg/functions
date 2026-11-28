@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_18",
@@ -14,7 +14,16 @@
         "value": "§r[§gD++§r] §l§a练气功法§r§l-灵植共生法§r\n\n为什么我不是植物?我也好想像它们一样\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+1000 最大生命值\n§9+10   回复速度\n§4-10   攻击\n§4-3    防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 18,
+        "name": "灵植共生法",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 2,
+        "attributes": {"hp2": 1000, "hx": 10, "atk": -10, "fy": -3}
+      }
     }
   }
 }

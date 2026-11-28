@@ -11,6 +11,7 @@ import { playWeaponEffects } from "./weapon-effects.js";
 import { FISHING_ROD, isWeaponProjectile, TRIDENT } from "./weapons.js";
 import "./commands.js";
 import "./consumables.js";
+import "./equipment-editor.js";
 import { showUsfHurt } from "./usf-menu.js";
 
 /** @typedef {import("@minecraft/server").Entity} Entity */

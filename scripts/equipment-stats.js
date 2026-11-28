@@ -14,6 +14,8 @@ const attributes = /** @type {const} */ ({
   criticalDamageReduction: ["wqbsjm", "defaultCriticalDamageReduction", "装备爆伤减免"],
 });
 
+export const equipmentScoreFields = Object.values(attributes).map(([id, , name]) => ({ id, name }));
+
 /** @typedef {keyof typeof attributes} EquipmentAttribute */
 /** @typedef {Partial<Record<(typeof attributes)[EquipmentAttribute][1], number>>} EquipmentDefaults */
 /** @typedef {(keys: readonly string[], attribute: EquipmentAttribute) => number} EquipmentScoreReader */
@@ -60,6 +62,56 @@ export function seedEquipmentScores(key, defaults) {
     if (value === undefined) continue;
     const objective = world.scoreboard.getObjective(id);
     if (objective && readEquipmentScore(objective, key) === undefined) objective.setScore(key, value);
+  }
+}
+
+/** @param {import("@minecraft/server").ScoreboardObjective | undefined} objective @param {string} key */
+function equipmentScoreEntry(objective, key) {
+  return objective?.getScores().find(({ participant }) =>
+    participant.type === ScoreboardIdentityType.FakePlayer && participant.displayName === key);
+}
+
+/** @param {string} key */
+export function readEquipmentScoreValues(key) {
+  return equipmentScoreFields.map(({ id }) => equipmentScoreEntry(world.scoreboard.getObjective(id), key)?.score);
+}
+
+/** @param {string} key @param {(number | undefined)[]} original
+ * @param {(number | undefined)[]} values @param {() => void} complete
+ */
+export function saveEquipmentScoreValues(key, original, values, complete) {
+  const updates = equipmentScoreFields.flatMap(({ id, name }, index) => {
+    const value = values[index];
+    if (value === undefined || value === original[index]) return [];
+    const objective = world.scoreboard.getObjective(id);
+    if (!objective) throw new Error(`计分板 ${id} 尚未初始化。`);
+    const entry = equipmentScoreEntry(objective, key);
+    if (entry?.score !== original[index]) throw new Error(`${name}已被修改，请重新打开编辑器。`);
+    return [{ objective, entry, value }];
+  });
+
+  let applied = 0;
+  try {
+    for (const { objective, entry, value } of updates) {
+      objective.setScore(entry?.participant ?? key, value);
+      applied++;
+    }
+    complete();
+  } catch (error) {
+    let rollbackFailed = false;
+    for (const { objective, entry } of updates.slice(0, applied).reverse()) {
+      try {
+        if (entry) objective.setScore(entry.participant, entry.score);
+        else {
+          const added = equipmentScoreEntry(objective, key);
+          if (added) objective.removeParticipant(added.participant);
+        }
+      } catch {
+        rollbackFailed = true;
+      }
+    }
+    if (rollbackFailed) throw new Error(`保存中断，${key} 的部分分数未能回滚。`);
+    throw error;
   }
 }
 

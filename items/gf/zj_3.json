@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:zj_3",
@@ -14,7 +14,17 @@
         "value": "§r[§2C+§r] §l§7筑基功法§r§l-沧海游龙功§r\n\n亦有沧海逝，就有沧海生。\n如有沧海生，自有游龙姿。\n\n§i限制境界：练气及以上\n\n\n\n§e修行时间:  888s\n§e所需灵力: x6\n\n§9学习此功法可以：§5§l---如果已沧海珠成就道基，则属性翻倍---§r\n§9+666 最大灵力值\n§9+30 回灵速度\n§9+30 攻击\n§9+5% 暴击率\n§9+50% 暴伤"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 103,
+        "name": "沧海游龙功",
+        "tier": "§7筑基",
+        "minRealm": 1,
+        "duration": 888,
+        "manaCost": 6,
+        "attributes": {"ll2": 666, "hl": 30, "atk": 30, "bj": 5, "bs": 50},
+        "treasureBonus": {"type": 6, "multiplier": 2}
+      }
     }
   }
 }

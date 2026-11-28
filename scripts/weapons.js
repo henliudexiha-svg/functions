@@ -208,6 +208,22 @@ function validateWeaponAssets(weapon) {
   if (weapon.projectile && !EntityTypes.get(weapon.projectile)) throw new Error(`世界里没有投射物 ${weapon.projectile}。`);
 }
 
+/** @param {WeaponDefinition} definition */
+export function saveWeaponRegistration(definition) {
+  const weapon = prepareCustomWeapon(definition);
+  validateWeaponAssets(weapon);
+  world.setDynamicProperty(WEAPON_PROPERTY + weapon.item.replace(":", "/"), JSON.stringify(weapon));
+  return addCustomWeapon(weapon);
+}
+
+/** @param {ArmorDefinition} definition */
+export function saveArmorRegistration(definition) {
+  const armor = prepareCustomArmor(definition);
+  if (!ItemTypes.get(armor.item)) throw new Error(`世界里没有物品 ${armor.item}。`);
+  world.setDynamicProperty(ARMOR_PROPERTY + armor.item.replace(":", "/"), JSON.stringify(armor));
+  return addCustomArmor(armor);
+}
+
 /** @param {import("@minecraft/server").ItemStack} item @param {string} componentId */
 function declaredEquipment(item, componentId) {
   const component = item.getComponent(componentId);
@@ -280,16 +296,10 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) 
   try {
     const definition = JSON.parse(message);
     if (isArmor) {
-      const armor = prepareCustomArmor(definition);
-      if (!ItemTypes.get(armor.item)) throw new Error(`世界里没有物品 ${armor.item}。`);
-      world.setDynamicProperty(ARMOR_PROPERTY + armor.item.replace(":", "/"), JSON.stringify(armor));
-      addCustomArmor(armor);
+      const armor = saveArmorRegistration(definition);
       reply = `已注册防具 ${armor.name}（${armor.item}）。计分项名称为 ${armor.scoreKey}。`;
     } else {
-      const weapon = prepareCustomWeapon(definition);
-      validateWeaponAssets(weapon);
-      world.setDynamicProperty(WEAPON_PROPERTY + weapon.item.replace(":", "/"), JSON.stringify(weapon));
-      addCustomWeapon(weapon);
+      const weapon = saveWeaponRegistration(definition);
       reply = `已注册武器 ${weapon.name}（${weapon.item}）。计分项名称为 ${weapon.scoreKey}。`;
     }
   } catch (error) {

@@ -1,23 +1,10 @@
 import { system, world } from "@minecraft/server";
 import { readScore, score, setScore } from "./scoreboard.js";
+import { createTechniqueScoreReader, startTechnique, syncTechnique, techniqueDetails } from "./techniques.js";
 
 /** @typedef {import("@minecraft/server").Player} Player */
 /** @typedef {import("./equipment-stats.js").EquipmentAttribute} EquipmentAttribute */
 /** @typedef {import("./equipment-stats.js").EquipmentScoreReader} EquipmentScoreReader */
-
-/** @type {Map<number, [string, number?]>} */
-const TECHNIQUES = new Map([
-  [1, ["小衍水决", 2]], [2, ["玄黄清心咒", 2]], [3, ["玄黄练心决", 1]],
-  [4, ["烘炉功", 5]], [5, ["云水幻梦功", 2]], [6, ["造化烘炉功", 5]],
-  [7, ["破阵子", 2]], [8, ["铁布衫", 2]], [9, ["星尘引气决", 2]],
-  [10, ["青木生长决", 3]], [11, ["厚土归元功", 3]], [12, ["庚金裂石决", 2]],
-  [13, ["爬山诀", 1]], [14, ["风息步", 2]], [15, ["藏剑术", 2]],
-  [16, ["五灵感气法", 4]], [17, ["大日金乌诀", 2]], [18, ["灵植共生法", 2]],
-  [19, ["聚灵纳气诀", 2]], [20, ["八荒镇海桩", 2]],
-  [99, ["生死禅功(上卷)", 7]], [100, ["生死禅功(下卷)", 2]],
-  [101, ["玄黄生死禅功", 10]], [102, ["坐山决", 5]], [103, ["沧海游龙功", 6]],
-  [104, ["身化他自在", 5]], [301, ["千机玉寰金章", 2]],
-]);
 
 const TREASURES = [
   "", "§a虬龙枝", "§6锈剑道玄", "§0天煞剑意", "§5附魔金苹果", "§2不眠瞳", "§b沧海珠",
@@ -49,14 +36,14 @@ export function treasureLabel(id) {
 
 /** @param {number} id */
 export function techniqueLabel(id) {
-  const technique = TECHNIQUES.get(id);
-  return technique ? `【${id >= 301 ? "§e" : "§b"}${technique[0]}§r】` : "";
+  const technique = techniqueDetails(id);
+  return technique ? `【${technique.tier.startsWith("§e") ? "§e" : "§b"}${technique.name}§r】` : "";
 }
 
 /** @param {number} id */
 function techniqueLine(id) {
   const label = techniqueLabel(id);
-  const realm = id < 99 ? "§2练气" : id < 301 ? "§7筑基" : "§e元婴";
+  const realm = techniqueDetails(id)?.tier;
   return label ? `§4▪ ${realm}功法 §r${label}` : "";
 }
 
@@ -136,7 +123,7 @@ function showLearning(player, technique, remaining) {
     `§0▪ §f时间 ${remaining}s`,
     `§3▪ §b灵力 §f${mana}/${maxMana}`,
   ];
-  const manaCost = TECHNIQUES.get(technique)?.[1];
+  const manaCost = techniqueDetails(technique)?.manaCost;
   if (manaCost !== undefined && mana < manaCost) lines.push("§4▪ §f当前灵力过低，无法继续领悟功法！");
   const techniqueText = techniqueLine(technique);
   if (techniqueText) lines.push(techniqueText);
@@ -148,7 +135,7 @@ function tickLearning(player) {
   if (!player.hasTag("gf")) return;
   const remaining = score(player, "gftime");
   if (remaining <= 0) return;
-  const manaCost = TECHNIQUES.get(score(player, "gf"))?.[1];
+  const manaCost = techniqueDetails(score(player, "gf"))?.manaCost;
   if (manaCost === undefined) return;
   const mana = score(player, "ll");
   if (mana < manaCost) return;
@@ -156,9 +143,11 @@ function tickLearning(player) {
   setScore(player, "ll", mana - manaCost);
 }
 
-system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) => {
   if (id === "gold:gf_tick" && sourceEntity?.isValid && sourceEntity.typeId === "minecraft:player") {
-    tickLearning(/** @type {Player} */ (sourceEntity));
+    const player = /** @type {Player} */ (sourceEntity);
+    if (message === "start") startTechnique(player);
+    else tickLearning(player);
   }
 }, { namespaces: ["gold"] });
 
@@ -175,6 +164,7 @@ system.runInterval(() => {
   }
 
   const peerObjective = world.scoreboard.getObjective("gfrs");
+  const readBonuses = createTechniqueScoreReader();
   if (players.length !== previousOnlineCount) {
     const onlineObjective = world.scoreboard.getObjective("rs");
     if (onlineObjective) {
@@ -185,14 +175,9 @@ system.runInterval(() => {
 
   for (const { player, technique } of players) {
     const peers = groups.get(technique) ?? [];
-    if (peerObjective) {
-      const count = Math.max(1, peers.length);
-      const previous = peerObjective.getScore(player);
-      if (previous !== count) {
-        peerObjective.setScore(player, count);
-        if ((previous ?? 1) !== count) player.addTag("法不可同修");
-      }
-    }
+    const count = Math.max(1, peers.length);
+    syncTechnique(player, technique, count, players.length, readBonuses);
+    if (peerObjective && peerObjective.getScore(player) !== count) peerObjective.setScore(player, count);
     notifyAttributeChanges(player);
     if (player.hasTag("tpsj") || score(player, "cd") > 0) continue;
     const panel = score(player, "xqcd");

@@ -10,6 +10,16 @@
 
 防具穿在头、胸、腿、脚四个装备栏，属性与武器相加。血量和蓝量属性提高上限，换装时不补满，上限降低时会把超出的当前值压回上限。 [属性同步](../scripts/main.js)
 
+## 游戏内图形编辑
+
+管理员在游戏聊天栏输入 `/gold:bugwq` 编辑武器，或输入 `/gold:bugfj` 编辑防具。
+
+1. 确认要配置的物品 ID。表单会预填手持物品。编辑武器时，如果正选中热栏第一格，则预填背包武器位的原件。
+2. 首次登记时填写名称和未占用的编号。武器可以选择近战、远程投射或三个现有技能。防具使用已经加载且可穿戴的物品。已有登记直接进入属性编辑。
+3. 填写 11 项属性后点「保存」。留空保留原分数，输入 `0` 清零。武器使用 `wq<编号>`，自定义防具使用 `fj<编号>`，原版防具继续使用已有的计分对象。
+
+首次登记和改过的分数都随当前世界保存，同物品类型的装备会共用这些属性。可以用原版木棍 `minecraft:stick` 试做一把近战武器，展示品填 `minecraft:iron_sword`。如需新的物品 ID，先按下节添加物品 JSON 并加载行为包。
+
 ## 在 items 里声明
 
 将物品文件的 `format_version` 设为 `"1.21.130"`。在已有物品的 `minecraft:item.components` 下加入自定义组件。脚本会使用该物品的 `description.identifier`，在世界加载时注册。下面两段是各自的 `components` 内容，可合并到已有配置。 [官方自定义组件说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/custom-components?view=minecraft-bedrock-stable)

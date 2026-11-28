@@ -39,6 +39,13 @@
 
 ## 注册装备与调整数值
 
+| 游戏内命令 | 用途 |
+|---|---|
+| `/gold:bugwq` | 管理员打开武器编辑器，注册物品或修改 11 项武器属性 |
+| `/gold:bugfj` | 管理员打开防具编辑器，注册可穿戴物品或修改 11 项防具属性 |
+
+打开表单后，确认预填的物品 ID 或输入另一个已加载的 ID。填写并保存后，属性立即写入当前世界的装备计分板。 [表单用法](equipment.md#游戏内图形编辑)
+
 `/scriptevent` 和原版 `/scoreboard` 命令使用游戏的管理员权限。注册命令的 JSON 可填 11 项属性初值。调整现有装备时直接修改计分，不用重新注册。下面的 `demo:spirit_chestplate` 要替换成已加载的可穿戴物品 ID。 [脚本事件权限](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/scriptevent?view=minecraft-bedrock-stable) · [属性字段与选项](equipment.md)
 
 ```mcfunction

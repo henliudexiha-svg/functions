@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_9",
@@ -14,7 +14,16 @@
         "value": "§r[§2C-§r] 星尘引气决§r\n\n吸收浩瀚星辉之力修炼\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+700  最大生命值\n§9+10   攻击\n§9+6   防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 9,
+        "name": "星尘引气决",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 2,
+        "attributes": {"hp2": 700, "atk": 10, "fy": 6}
+      }
     }
   }
 }

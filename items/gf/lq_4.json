@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_4",
@@ -14,7 +14,16 @@
         "value": "§r[§gD§r] 烘炉功§r\n\n轰击体内密藏攫取力量修行\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  500s\n§e所需灵力: x5\n\n§9学习此功法可以：\n§9+10  攻击\n§4-75  最大生命值\n-1   防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 4,
+        "name": "烘炉功",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 500,
+        "manaCost": 5,
+        "attributes": {"hp2": -75, "fy": -1, "atk": 10}
+      }
     }
   }
 }

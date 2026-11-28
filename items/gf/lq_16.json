@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_16",
@@ -14,7 +14,16 @@
         "value": "§r[§aC-§r] §l§a练气功法§r§l-五灵感气法§r\n\n金木水火土,五行齐备,力量之泉\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x4\n\n§9学习此功法可以：\n§9+8   攻击\n§9+5   防御\n§9+500  最大生命值\n§9+50   最大灵力值\n§9+4  回复速度\n§9+2    回灵速度"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 16,
+        "name": "五灵感气法",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 4,
+        "attributes": {"atk": 8, "fy": 5, "hp2": 500, "ll2": 50, "hx": 4, "hl": 2}
+      }
     }
   }
 }

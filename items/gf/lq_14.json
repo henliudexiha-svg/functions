@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_14",
@@ -14,7 +14,16 @@
         "value": "§r[§gD§r] §l§a练气功法§r§l-风息步§r\n\n引微风入体,化作风一般的刀刃\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+7   攻击\n§9+20   最大灵力值"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 14,
+        "name": "风息步",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 2,
+        "attributes": {"atk": 7, "ll2": 20}
+      }
     }
   }
 }

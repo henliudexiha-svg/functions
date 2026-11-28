@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_20",
@@ -14,7 +14,16 @@
         "value": "§r[§2C-§r] §l§a练气功法§r§l-八荒镇海桩§r\n\n八荒镇海定乾坤,镇压四海平风波\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+700  最大生命值\n§9+4    回复速度\n§9站立不动五秒后进入地面\n§9此时可获得:\n§9+20   攻击\n§9+20   防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 20,
+        "name": "八荒镇海桩",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 2,
+        "attributes": {"hp2": 700, "hx": 4}
+      }
     }
   }
 }

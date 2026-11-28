@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_3",
@@ -14,7 +14,16 @@
         "value": "§r[§gD+§r] 玄黄练心决§r\n\n碾碎杂念化作养料并时刻增强精神\n\n§i限制境界：练气期及以上\n\n\n§e修行时间:  800s\n§e所需灵力: x1\n\n§9学习此功法可以：\n+350  最大生命值\n+8   攻击\n+5    防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 3,
+        "name": "玄黄练心决",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 800,
+        "manaCost": 1,
+        "attributes": {"hp2": 350, "atk": 8, "fy": 5}
+      }
     }
   }
 }

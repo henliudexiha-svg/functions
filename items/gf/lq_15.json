@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_15",
@@ -14,7 +14,16 @@
         "value": "§r[§gE-?§r] §l§a练气功法§r§l-藏剑术§r\n\n将剑藏起,出其不意\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+10   攻击\n§4-10   攻击"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 15,
+        "name": "藏剑术",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 2,
+        "attributes": {"atk": 10}
+      }
     }
   }
 }

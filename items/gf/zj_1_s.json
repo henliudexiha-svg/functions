@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:zj_1_s",
@@ -14,7 +14,16 @@
         "value": "§r[§2C§r] §l§7筑基功法§r§l-生死禅功(上卷)§r\n\n借助灵根从天地气息中剥离出生意，用以淬炼己身\n\n§i限制境界：筑基期及以上\n\n\n\n§e修行时间:  1200s\n§e所需灵力: x7\n\n§9学习此功法可以：\n§9+300  最大生命值\n§9+10    回复速度\n§9+10    回灵速度"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 99,
+        "name": "生死禅功(上卷)",
+        "tier": "§7筑基",
+        "minRealm": 1,
+        "duration": 1200,
+        "manaCost": 7,
+        "attributes": {"hp2": 300, "hx": 10, "hl": 10}
+      }
     }
   }
 }

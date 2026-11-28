@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.50", 
+  "format_version": "1.21.130",
   "minecraft:item": {
     "description": {
       "identifier": "gf:lq_11",
@@ -14,7 +14,16 @@
         "value": "§r[§gE§r] §l§a练气功法§r§l-厚土归元功§r\n\n厚土载物固本\n归元生生不息\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x3\n\n§9学习此功法可以：\n§9+300  最大生命值\n§9+5    防御"
       },
       "minecraft:icon": "book_normal"
-      ,"minecraft:glint": true
+      ,"minecraft:glint": true,
+      "gold:technique": {
+        "type": 11,
+        "name": "厚土归元功",
+        "tier": "§2练气",
+        "minRealm": 1,
+        "duration": 600,
+        "manaCost": 3,
+        "attributes": {"hp2": 300, "fy": 5}
+      }
     }
   }
 }
