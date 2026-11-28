@@ -31,6 +31,8 @@ const nativeProjectiles = new Map();
 const DIMENSIONS = ["overworld", "nether", "the_end"];
 const TRIAL_PEARL = "minecraft:ender_pearl";
 const THROWN_TRIDENT = "minecraft:thrown_trident";
+/** @type {Set<string>} */
+let unownedStoryArrows = new Set();
 
 /** @param {Entity} entity @returns {entity is Player} */
 function isPlayer(entity) {
@@ -226,6 +228,28 @@ function rememberNativeLaunch(player, item) {
 /** @param {Entity} projectile */
 function projectileOwner(projectile) {
   return projectile.isValid ? projectile.getComponent("minecraft:projectile")?.owner : undefined;
+}
+
+function clearStoryArrows() {
+  const arrows = world.getDimension("overworld").getEntities({
+    type: "minecraft:arrow",
+    location: { x: 142, y: 58, z: 119 },
+    maxDistance: 100,
+    excludeTags: ["a"],
+  });
+  const pending = new Set();
+  for (const arrow of arrows) {
+    if (!arrow.isValid || nativeProjectiles.has(arrow.id)) continue;
+    const owner = projectileOwner(arrow);
+    if (owner && isPlayer(owner)) continue;
+    // 新箭的发射者可能尚未关联，等下一次清理再判断。
+    if (!owner && !unownedStoryArrows.has(arrow.id)) {
+      pending.add(arrow.id);
+    } else {
+      arrow.kill();
+    }
+  }
+  unownedStoryArrows = pending;
 }
 
 /** @param {Player} shooter @param {string} projectileType @param {number} spawnTick */
@@ -473,6 +497,10 @@ world.beforeEvents.itemUse.subscribe((event) => {
 });
 
 system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity: player }) => {
+  if (id === "gold:clear_story_arrows") {
+    clearStoryArrows();
+    return;
+  }
   if (!player?.isValid || !isPlayer(player)) return;
   if (id === "gold:death") {
     if (readScore(player, "hp") !== undefined) defeatPlayer(player, "遭受致命伤害");

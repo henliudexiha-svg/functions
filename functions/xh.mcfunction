@@ -156,7 +156,7 @@ execute as @e[tag=wy] at @s run tp @s ~~~~~
 #xz
 # 特殊场景机关与持续实体逻辑。
 execute as @e[tag=yuanhu] at @s facing entity @e[tag=yuanxing,c=1] feet run tp ^0.34^^0.03
-execute if entity @a[tag=jq9] run kill @e[type=minecraft:arrow,x=142,y=58,z=119,r=100,tag=!a]
+execute if entity @a[tag=jq9] run scriptevent gold:clear_story_arrows jq9
 #cyy
 execute if score "cyy" day matches 1.. run function ld/cyy
 

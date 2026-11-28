@@ -18,7 +18,7 @@
 | 弓、弩、投掷三叉戟 | 从热栏第一格用原物品发射。脚本记录发射者和当时的攻击属性，以 `projectileHitEntity` 结算目标。弩支持箭矢，烟花爆炸未接入自定义 `hp` |
 | 怪物投射物 | 有效来源与目标通过检查后，使用发射生物的战斗属性 |
 
-两把枪使用模拟弹道，逐段检查实体和墙，最远约 `20` 格。弓、弩和三叉戟使用原版投射物。投射物的自定义伤害资格在发射时确定。燧发枪使用 `wq13_flintlock` 的攻击分数加防具攻击作为基础。 [开火和命中代码](../scripts/main.js) · [官方投射物事件说明](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/projectilehitentityafterevent?view=minecraft-bedrock-stable)
+两把枪使用模拟弹道，逐段检查实体和墙，最远约 `20` 格。剧情 `jq9` 的箭矢清理会跳过玩家发射的箭。弓、弩和三叉戟使用原版投射物。投射物的自定义伤害资格在发射时确定。燧发枪使用 `wq13_flintlock` 的攻击分数加防具攻击作为基础。 [开火和命中代码](../scripts/main.js) · [官方投射物事件说明](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/projectilehitentityafterevent?view=minecraft-bedrock-stable)
 
 ## 命中、暴击与显示
 

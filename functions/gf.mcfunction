@@ -73,7 +73,7 @@ execute as @a[scores={gf=11,gftime=600}] run tag @s add gf
 execute as @a[hasitem={item=gf:lq_12,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 450
 execute as @a[hasitem={item=gf:lq_12,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gf 12
 execute as @a[hasitem={item=gf:lq_12,location=slot.weapon.mainhand},scores={gf=12,dj=1..},tag=!gf,rxm=89] run clear @s gf:lq_12 0 1
-execute as @a[scores={gf=12,gftime=600}] run tag @s add gf
+execute as @a[scores={gf=12,gftime=450}] run tag @s add gf
 
 # ===== 爬山诀 gf=13 =====
 execute as @a[hasitem={item=gf:lq_13,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 900
@@ -148,9 +148,9 @@ execute as @a[hasitem={item=gf:zj_2,location=slot.weapon.mainhand},scores={gf=10
 execute as @a[scores={gf=102,gftime=900}] run tag @s add gf
 
 #####################沧海游龙功
-execute as @a[hasitem={item=gf:zj_2,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 888
-execute as @a[hasitem={item=gf:zj_2,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gf 103
-execute as @a[hasitem={item=gf:zj_2,location=slot.weapon.mainhand},scores={gf=103,dj=1..},tag=!gf,rxm=89] run clear @s gf:zj_2 0 1
+execute as @a[hasitem={item=gf:zj_3,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 888
+execute as @a[hasitem={item=gf:zj_3,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gf 103
+execute as @a[hasitem={item=gf:zj_3,location=slot.weapon.mainhand},scores={gf=103,dj=1..},tag=!gf,rxm=89] run clear @s gf:zj_3 0 1
 execute as @a[scores={gf=103,gftime=888}] run tag @s add gf
 
 #####################千机玉寰金章######################
@@ -160,7 +160,7 @@ execute as @a[hasitem={item=gf:yy_1,location=slot.weapon.mainhand},scores={gf=30
 execute as @a[scores={gf=301,gftime=500}] run tag @s add gf
 
 # 统一交给 scripts/cultivation-display.js 按功法配置扣灵力并推进 gftime，与灵力不足提示共用同一份配置。
-execute as @a[scores={gftime=1..},tag=gf] run scriptevent gold:gf_tick
+execute as @a[scores={gftime=1..},tag=gf] run scriptevent gold:gf_tick step
 
 
 

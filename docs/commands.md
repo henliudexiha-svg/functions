@@ -61,4 +61,4 @@
 | `/scoreboard players set @s xqcd 2` | 打开战斗面板 |
 | `/scoreboard players set @s xqcd 4` | 打开修仙状态面板 |
 
-`gold:death`、`gold:trial_damage`、`gold:storm_strike` 是函数与战斗脚本之间的内部事件。日常管理使用上面的公开命令。 [内部事件实现](../scripts/main.js)
+`gold:death`、`gold:trial_damage`、`gold:storm_strike`、`gold:clear_story_arrows` 和 `gold:gf_tick` 是函数与脚本之间的内部事件。日常管理使用上面的公开命令。 [内部事件实现](../scripts/main.js)
