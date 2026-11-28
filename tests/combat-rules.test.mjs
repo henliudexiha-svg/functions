@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateHazard, calculateHit } from "../scripts/combat-rules.js";
+import { calculateHazard, calculateHit } from "../scripts/backend/combat-rules.js";
 
 const attacker = { attack: 100, accuracy: 0, criticalChance: 0, criticalDamage: 50, trueDamage: 7, lifeSteal: 25 };
 const defender = { defense: 20, evasion: 0, shield: 10, mitigation: 20 };

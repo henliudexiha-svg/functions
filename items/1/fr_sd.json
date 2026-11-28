@@ -5,7 +5,7 @@
       "identifier": "gold:fr_sd",
       "menu_category": {   
         "category": "equipment",
-        "group": "itemGroup.name.potion"
+        "group": "minecraft:itemGroup.name.potion"
       }
     },
     "components": {
