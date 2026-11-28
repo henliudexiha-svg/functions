@@ -9,7 +9,7 @@
       }
     },
     "components": {
-      "minecraft:icon": "dy_hcd",
+      "minecraft:icon": "melon_speckled",
       "minecraft:display_name": {
       "value": "§r§f§l[§gD++§f] 丹药-§c回春§f丹\n\n服用后内伤渐愈，气血回升，紊乱气机得以平复。\n\n§r§7食用后 ：\n§9+13 快速回复（100s）"
       },

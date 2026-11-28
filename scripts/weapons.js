@@ -10,6 +10,7 @@ import { equipmentDefaults, equipmentScore, initializeEquipmentScores, seedEquip
 /** @typedef {Readonly<WeaponDefinition & { cooldown: number, display: string, scoreKey: string, displayName?: string }>} Weapon */
 
 export const FISHING_ROD = "minecraft:fishing_rod";
+export const TRIDENT = "minecraft:trident";
 /** @type {Weapon} */
 export const EMPTY_WEAPON = Object.freeze({ item: "", type: 0, name: "空手", cooldown: 10, display: "minecraft:golden_sword", scoreKey: "wq0", defaultAttack: 0 });
 
@@ -76,7 +77,23 @@ addBuiltIn({ item: "minecraft:amethyst_cluster", type: 13, name: "燧发枪", sk
 addBuiltIn({ item: "minecraft:flow_pottery_sherd", type: 14, name: "灵力弯刀", skill: "sabre", data: 10 }, 20);
 addBuiltIn({ item: "minecraft:bow", type: 15, name: "弓", projectile: "minecraft:arrow" }, 9);
 addBuiltIn({ item: "minecraft:crossbow", type: 16, name: "弩", projectile: "minecraft:arrow" }, 11);
-addBuiltIn({ item: "minecraft:trident", type: 17, name: "三叉戟", projectile: "minecraft:thrown_trident" }, 15);
+addBuiltIn({ item: TRIDENT, type: 17, name: "三叉戟", projectile: "minecraft:thrown_trident" }, 15);
+
+/** @type {[string, string, number, number, number][]} */
+const spearAndPickaxeMaterials = [
+  // 材质 ID、名称、长矛攻击力、长矛刺击冷却（刻）、镐攻击力。
+  ["wooden", "木", 4, 13, 2],
+  ["stone", "石", 5, 15, 3],
+  ["copper", "铜", 6, 17, 4],
+  ["iron", "铁", 7, 19, 5],
+  ["golden", "金", 8, 19, 6],
+  ["diamond", "钻石", 10, 21, 8],
+  ["netherite", "下界合金", 13, 23, 10],
+];
+spearAndPickaxeMaterials.forEach(([material, name, spearAttack, spearCooldown, pickaxeAttack], index) => {
+  addBuiltIn({ item: `minecraft:${material}_spear`, type: 201 + index, name: `${name}长矛`, cooldown: spearCooldown }, spearAttack);
+  addBuiltIn({ item: `minecraft:${material}_pickaxe`, type: 208 + index, name: `${name}镐` }, pickaxeAttack);
+});
 
 const armorParts = ["helmet", "chestplate", "leggings", "boots"];
 const armorDefense = {

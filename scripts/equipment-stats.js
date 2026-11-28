@@ -41,13 +41,24 @@ export function equipmentDefaults(definition) {
   return defaults;
 }
 
+/** @param {import("@minecraft/server").ScoreboardObjective} objective @param {string} key */
+function readEquipmentScore(objective, key) {
+  try {
+    return objective.getScore(key);
+  } catch (error) {
+    // 1.21.130 会在计分位尚未创建时抛错。
+    if (typeof error?.message === "string" && error.message.startsWith("Failed to resolve identity for ")) return undefined;
+    throw error;
+  }
+}
+
 /** @param {string} key @param {EquipmentDefaults} defaults */
 export function seedEquipmentScores(key, defaults) {
   for (const [id, field] of Object.values(attributes)) {
     const value = defaults[field];
     if (value === undefined) continue;
     const objective = world.scoreboard.getObjective(id);
-    if (objective && objective.getScore(key) === undefined) objective.setScore(key, value);
+    if (objective && readEquipmentScore(objective, key) === undefined) objective.setScore(key, value);
   }
 }
 
@@ -55,5 +66,5 @@ export function seedEquipmentScores(key, defaults) {
 export function equipmentScore(keys, attribute) {
   if (!keys.length) return 0;
   const objective = world.scoreboard.getObjective(attributes[attribute][0]);
-  return objective ? keys.reduce((total, key) => total + (objective.getScore(key) ?? 0), 0) : 0;
+  return objective ? keys.reduce((total, key) => total + (readEquipmentScore(objective, key) ?? 0), 0) : 0;
 }

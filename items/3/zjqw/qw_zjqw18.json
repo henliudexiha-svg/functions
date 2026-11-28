@@ -2,7 +2,6 @@
   "format_version": "1.21.50",
   "minecraft:item": {
     "description": {
-      "minecraft:foil": true,
       "identifier": "zj:zjqw18",
       "menu_category": {
         "category": "items",

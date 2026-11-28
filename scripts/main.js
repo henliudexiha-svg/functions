@@ -1,23 +1,28 @@
 import { GameMode, system, world } from "@minecraft/server";
 import { calculateHazard, calculateHit } from "./combat-rules.js";
-import { DISPLAY_SLOT, equippedWeapon, equipmentKeys, isHoldingDisplay, nativeRangedWeapon, refreshDisplay } from "./equipment.js";
+import {
+  brokenTridentSource, confirmRangedLaunch, DISPLAY_SLOT, equippedWeapon, equipmentKeys, isHoldingDisplay, isRangedDisplay, matchesRangedDisplay,
+  migrateRangedSlot, nativeRangedWeapon, refreshDisplay, syncMeleeDisplay, syncRangedDisplayState, wasMeleeDisplayBroken,
+} from "./equipment.js";
 import { equipmentScore } from "./equipment-stats.js";
 import { readScore, score, setScore } from "./scoreboard.js";
 import { techniqueLabel, treasureLabel } from "./cultivation-display.js";
 import { playWeaponEffects } from "./weapon-effects.js";
-import { FISHING_ROD, isWeaponProjectile } from "./weapons.js";
+import { FISHING_ROD, isWeaponProjectile, TRIDENT } from "./weapons.js";
 import "./commands.js";
 import "./consumables.js";
+import { showUsfHurt } from "./usf-menu.js";
 
 /** @typedef {import("@minecraft/server").Entity} Entity */
 /** @typedef {import("@minecraft/server").Player} Player */
 /** @typedef {import("@minecraft/server").Vector3} Vector */
+/** @typedef {import("@minecraft/server").ItemStack} Stack */
 /** @typedef {import("./combat-rules.js").AttackStats} AttackStats */
 /** @typedef {import("./weapons.js").Weapon} Weapon */
 /** @typedef {{ player: Player, stats: AttackStats, origin: Vector, direction: Vector,
  *   dimension: import("@minecraft/server").Dimension, distance: number, flintlock: boolean,
  *   weaponName: string }} Shot */
-/** @typedef {{ shooter: Player, stats: AttackStats, weaponName: string }} NativeShot */
+/** @typedef {{ shooter: Player, display?: Stack, stats: AttackStats, weaponName: string }} NativeShot */
 /** @typedef {{ shot?: NativeShot, tick: number, type: string, hits: Set<string> }} NativeProjectile */
 
 /** @type {Map<string, number>} */
@@ -26,17 +31,27 @@ const attackReady = new Map();
 const shots = [];
 /** @type {Map<string, { tick: number, dimension: string, type: string, shot: NativeShot }>} */
 const nativeLaunches = new Map();
+/** @type {Map<string, { item: Stack, tick: number }>} */
+const chargingNativeItems = new Map();
 /** @type {Map<string, NativeProjectile>} */
 const nativeProjectiles = new Map();
 const DIMENSIONS = ["overworld", "nether", "the_end"];
 const TRIAL_PEARL = "minecraft:ender_pearl";
-const THROWN_TRIDENT = "minecraft:thrown_trident";
+const BOW = "minecraft:bow";
+const SHORT_BOW_DRAW_TICKS = 3;
+const FULL_BOW_DRAW_TICKS = 20;
+const TRIDENT_MELEE_COOLDOWN = 6;
 /** @type {Set<string>} */
 let unownedStoryArrows = new Set();
 
 /** @param {Entity} entity @returns {entity is Player} */
 function isPlayer(entity) {
   return entity.typeId === "minecraft:player";
+}
+
+/** @param {string} typeId */
+function isNativeSpear(typeId) {
+  return typeId.startsWith("minecraft:") && typeId.endsWith("_spear");
 }
 
 /** @param {Entity} entity @param {readonly string[]} [keys] */
@@ -138,6 +153,7 @@ function defeatPlayer(player, cause) {
   setScore(player, "ll", vip ? (maxMana(player) ?? 0) : 0);
   attackReady.delete(player.id);
   nativeLaunches.delete(player.id);
+  chargingNativeItems.delete(player.id);
   player.kill();
 }
 
@@ -157,7 +173,8 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
   let lifeSteal = 0;
   let critical = false;
   let hits = 0;
-  let targetHealth = "";
+  let targetHP = 0;
+  let targetMax = 0;
   const name = isPlayer(attacker) ? attacker.name : (attacker.nameTag || attacker.typeId);
   const cause = weaponName ? `被 ${name} 使用 ${weaponName}§r 击杀` : `不慎被 ${name} 所杀`;
   for (const target of targets) {
@@ -168,8 +185,8 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
     lifeSteal += hit.lifeSteal;
     critical ||= hit.critical;
     hits++;
-    const targetMax = maxHealth(target);
-    targetHealth = `${Math.max(0, score(target, "hp") - hit.damage)}${targetMax > 0 ? `/${targetMax}` : ""}`;
+    targetMax = maxHealth(target);
+    targetHP = Math.max(0, score(target, "hp") - hit.damage);
     applyDamage(target, hit, cause);
   }
 
@@ -187,7 +204,7 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
   const damageWeight = critical && jump ? "§l" : "";
   const title = hits > 0 ? `              ${damageColor}${damageWeight}${damage}` : "Miss";
   let subtitle = " ";
-  if (hits === 1) subtitle = `            ＨＰ:${targetHealth}`;
+  if (hits === 1) subtitle = `            ＨＰ:${targetHP}${targetMax > 0 ? `/${targetMax}` : ""}`;
   if (hits > 1) subtitle = `            命中 ${hits} 个目标`;
   attacker.onScreenDisplay.setTitle(title, {
     subtitle,
@@ -195,6 +212,7 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
     stayDuration: 12,
     fadeOutDuration: 6,
   });
+  if (hits === 1) showUsfHurt(attacker, targetHP, targetMax);
 }
 
 /** @param {Player} player */
@@ -209,19 +227,25 @@ function canUse(player, display) {
   return canAttack(player) && isHoldingDisplay(player, display);
 }
 
-/** @param {Player} shooter @param {Weapon} weapon @param {import("@minecraft/server").ItemStack} [item] @returns {NativeShot} */
-function nativeShot(shooter, weapon, item) {
-  return { shooter, stats: attackStats(shooter, weapon), weaponName: item?.nameTag?.split("\n")[0] || weapon.name };
+/** @param {Player} shooter @param {Weapon} weapon @param {Stack} item
+ * @param {number} [drawTicks] @returns {NativeShot} */
+function nativeShot(shooter, weapon, item, drawTicks = 0) {
+  const stats = attackStats(shooter, weapon);
+  if (weapon.item === BOW) {
+    const ticks = Math.min(FULL_BOW_DRAW_TICKS, Math.max(SHORT_BOW_DRAW_TICKS, drawTicks));
+    const charge = (ticks - SHORT_BOW_DRAW_TICKS) / (FULL_BOW_DRAW_TICKS - SHORT_BOW_DRAW_TICKS);
+    stats.attack *= 0.1 + 0.9 * charge;
+  }
+  return { shooter, stats, weaponName: item.nameTag?.split("\n")[0] || weapon.name };
 }
 
-/** @param {Player} player @param {import("@minecraft/server").ItemStack} [item] */
-function rememberNativeLaunch(player, item) {
-  const weapon = nativeRangedWeapon(item?.typeId);
-  if (!weapon?.projectile) return;
-  nativeLaunches.delete(player.id);
-  if (player.selectedSlotIndex !== DISPLAY_SLOT || !canAttack(player)) return;
+/** @param {Player} player @param {Stack} item @param {number} [drawTicks] */
+function rememberNativeLaunch(player, item, drawTicks) {
+  const weapon = nativeRangedWeapon(item.typeId);
+  if (!weapon?.projectile || player.selectedSlotIndex !== DISPLAY_SLOT || !canAttack(player)) return;
   nativeLaunches.set(player.id, {
-    tick: system.currentTick, dimension: player.dimension.id, type: weapon.projectile, shot: nativeShot(player, weapon, item),
+    tick: system.currentTick, dimension: player.dimension.id, type: weapon.projectile,
+    shot: { ...nativeShot(player, weapon, item, drawTicks), display: item },
   });
 }
 
@@ -267,26 +291,39 @@ function registerNativeProjectile(entity) {
   const owner = projectileOwner(entity);
   /** @type {NativeProjectile} */
   const projectile = { tick: system.currentTick, type, hits: new Set() };
+  /** @type {NativeShot | undefined} */
+  let bowShotAtSpawn;
   if (owner) {
-    if (!isPlayer(owner) || owner.selectedSlotIndex !== DISPLAY_SLOT || !canAttack(owner)) return;
-    const held = owner.getComponent("minecraft:inventory")?.container?.getItem(DISPLAY_SLOT);
-    const weapon = nativeRangedWeapon(held?.typeId);
+    if (!isPlayer(owner)) return;
     projectile.shot = recentNativeLaunch(owner, type, projectile.tick);
-    if (weapon?.projectile === type) projectile.shot = nativeShot(owner, weapon, held);
-    if (!projectile.shot && !held && type === THROWN_TRIDENT) {
-      // 生存模式投出三叉戟时，原版可能已经清空发射格。
-      const trident = nativeRangedWeapon("minecraft:trident");
-      if (trident) projectile.shot = nativeShot(owner, trident);
+    if (!projectile.shot && owner.selectedSlotIndex === DISPLAY_SLOT && canAttack(owner)) {
+      const { inventory, item, weapon } = equippedWeapon(owner);
+      const charging = chargingNativeItems.get(owner.id);
+      // 投掷后热栏可能已空，核对开始使用时的展示品与原件。
+      const used = charging && matchesRangedDisplay(charging.item, item) ? charging : undefined;
+      const held = inventory?.getItem(DISPLAY_SLOT) ?? used?.item;
+      if (held && weapon.projectile === type && matchesRangedDisplay(held, item)) {
+        if (weapon.item === BOW) {
+          const drawTicks = used ? projectile.tick - used.tick : 0;
+          bowShotAtSpawn = { ...nativeShot(owner, weapon, held, drawTicks), display: used?.item };
+        } else {
+          projectile.shot = { ...nativeShot(owner, weapon, held), display: used?.item };
+        }
+      }
     }
   }
 
   nativeProjectiles.set(entity.id, projectile);
-  if (projectile.shot) return;
-  // 出生回调可能早于投射物主人或松手事件，用发射记录补齐，不能回读下一刻的手持槽。
+  if (projectile.shot) {
+    if (projectile.shot.display) confirmRangedLaunch(projectile.shot.shooter, projectile.shot.display, projectile.tick);
+    return;
+  }
+  // 箭可能先于松手事件出现，优先取松手记录，保留出生时数据作为备用。
   system.run(() => {
     if (projectile.shot) return;
     const shooter = owner ?? projectileOwner(entity);
-    if (shooter && isPlayer(shooter)) projectile.shot = recentNativeLaunch(shooter, type, projectile.tick);
+    if (shooter && isPlayer(shooter)) projectile.shot = recentNativeLaunch(shooter, type, projectile.tick) ?? bowShotAtSpawn;
+    if (projectile.shot?.display) confirmRangedLaunch(projectile.shot.shooter, projectile.shot.display, projectile.tick);
     if (!projectile.shot) nativeProjectiles.delete(entity.id);
   });
 }
@@ -295,6 +332,7 @@ function registerNativeProjectile(entity) {
 function hitNativeProjectile(projectile, source, target, dimension) {
   if (!projectile.shot && source && isPlayer(source)) {
     projectile.shot = recentNativeLaunch(source, projectile.type, projectile.tick);
+    if (projectile.shot?.display) confirmRangedLaunch(source, projectile.shot.display, projectile.tick);
   }
   if (!projectile.shot) return false;
   const { shooter, stats, weaponName } = projectile.shot;
@@ -411,6 +449,8 @@ function syncPlayer(player) {
   protectNativeHealth(player);
   const weakness = player.getEffect("minecraft:weakness");
   if (weakness?.amplifier === 1 && weakness.duration < 0) player.removeEffect("minecraft:weakness");
+  migrateRangedSlot(player);
+  syncMeleeDisplay(player);
   const gear = equippedWeapon(player);
   const trial = player.hasTag("tpsj");
   const disarmed = score(player, "wqjx") > 0;
@@ -448,15 +488,84 @@ world.afterEvents.entityHitEntity.subscribe(({ damagingEntity: attacker, hitEnti
     attackTargets(attacker, [target], attackStats(attacker), false, "");
     return;
   }
-  const { item, weapon } = equippedWeapon(attacker);
-  if (weapon.skill || weapon.projectile || !canUse(attacker, weapon.display)) return;
-  attackReady.set(attacker.id, system.currentTick + weapon.cooldown);
-  const weaponName = weapon.type === 0 ? weapon.name : item?.nameTag?.split("\n")[0] || weapon.name;
-  attackTargets(attacker, [target], attackStats(attacker, weapon), attacker.hasTag("critical_hit") || attacker.isFalling, weaponName);
+  const { inventory, item, weapon } = equippedWeapon(attacker);
+  const trident = weapon.item === TRIDENT;
+  const charging = chargingNativeItems.get(attacker.id);
+  // 举矛产生的原版命中应跳过普通刺击结算。
+  if (weapon.skill || (weapon.projectile && !trident) || !canAttack(attacker)
+      || (charging?.item.typeId === weapon.item && isNativeSpear(weapon.item))) return;
+  const jump = attacker.hasTag("critical_hit") || attacker.isFalling;
+  const held = inventory?.getItem(DISPLAY_SLOT);
+  const holding = trident
+    ? attacker.selectedSlotIndex === DISPLAY_SLOT && matchesRangedDisplay(held, item)
+    : isHoldingDisplay(attacker, weapon.display, item);
+  if (holding) {
+    attackWithMeleeWeapon(attacker, target, weapon, item, jump);
+    if (trident && held) system.run(() => syncRangedDisplayState(attacker, held));
+  } else if (attacker.selectedSlotIndex === DISPLAY_SLOT && !held
+      && ((weapon.type !== 0 && item) || brokenTridentSource(attacker))) {
+    // 原版可能先碎掉展示品，等同一击的背包事件确认后再结算。
+    const hitTick = system.currentTick;
+    system.run(() => {
+      if (!canAttack(attacker) || !canHit(attacker, target)) return;
+      const brokenTrident = brokenTridentSource(attacker);
+      const tridentWeapon = brokenTrident && nativeRangedWeapon(TRIDENT);
+      if (tridentWeapon?.projectile && !recentNativeLaunch(attacker, tridentWeapon.projectile, hitTick)) {
+        attackWithMeleeWeapon(attacker, target, tridentWeapon, brokenTrident, jump);
+      } else if (wasMeleeDisplayBroken(attacker, weapon.display, item)) {
+        attackWithMeleeWeapon(attacker, target, weapon, item, jump);
+      }
+    });
+  }
 });
 
+/** @param {Player} attacker @param {Entity} target @param {Weapon} weapon
+ * @param {import("@minecraft/server").ItemStack | undefined} item @param {boolean} jump */
+function attackWithMeleeWeapon(attacker, target, weapon, item, jump) {
+  const cooldown = weapon.item === TRIDENT ? TRIDENT_MELEE_COOLDOWN : weapon.cooldown;
+  attackReady.set(attacker.id, system.currentTick + cooldown);
+  const weaponName = weapon.type === 0 ? weapon.name : item?.nameTag?.split("\n")[0] || weapon.name;
+  attackTargets(attacker, [target], attackStats(attacker, weapon), jump, weaponName);
+}
+
 world.afterEvents.entitySpawn.subscribe(({ entity }) => registerNativeProjectile(entity));
-world.afterEvents.itemReleaseUse.subscribe(({ source, itemStack }) => rememberNativeLaunch(source, itemStack));
+world.afterEvents.itemStartUse.subscribe(({ source, itemStack }) => {
+  chargingNativeItems.delete(source.id);
+  const spear = isNativeSpear(itemStack.typeId);
+  if (source.selectedSlotIndex !== DISPLAY_SLOT || (!spear && !isRangedDisplay(itemStack))) return;
+  const { item, weapon } = equippedWeapon(source);
+  const matches = spear
+    ? weapon.item === itemStack.typeId && isHoldingDisplay(source, weapon.display, item)
+    : matchesRangedDisplay(itemStack, item);
+  if (matches) chargingNativeItems.set(source.id, { item: itemStack, tick: system.currentTick });
+});
+world.afterEvents.itemReleaseUse.subscribe(({ source, itemStack }) => {
+  const charging = chargingNativeItems.get(source.id);
+  if (charging && isNativeSpear(charging.item.typeId)) {
+    clearStoppedUse(source.id);
+    return;
+  }
+  // 生存模式抛出三叉戟后，松手事件可能已拿不到原来的物品。
+  const fired = itemStack ?? charging?.item;
+  chargingNativeItems.delete(source.id);
+  if (!fired || !isRangedDisplay(fired)) return;
+  const drawTicks = charging?.item.typeId === fired.typeId ? system.currentTick - charging.tick : 0;
+  rememberNativeLaunch(source, fired, drawTicks);
+  system.run(() => syncRangedDisplayState(source, fired));
+});
+world.afterEvents.itemStopUse.subscribe(({ source }) => {
+  clearStoppedUse(source.id);
+});
+
+/** @param {string} playerId */
+function clearStoppedUse(playerId) {
+  const charging = chargingNativeItems.get(playerId);
+  if (!charging) return;
+  // 同一轮的松手、停止和命中事件可能先后到达。
+  system.run(() => {
+    if (chargingNativeItems.get(playerId) === charging) chargingNativeItems.delete(playerId);
+  });
+}
 
 world.afterEvents.projectileHitEntity.subscribe((event) => {
   const projectile = event.projectile;
@@ -484,7 +593,14 @@ world.afterEvents.entityRemove.subscribe(({ removedEntityId }) => {
 world.beforeEvents.itemUse.subscribe((event) => {
   const player = event.source;
   const type = event.itemStack.typeId;
-  rememberNativeLaunch(player, event.itemStack);
+  if (isRangedDisplay(event.itemStack)) {
+    const { item } = equippedWeapon(player);
+    if (player.selectedSlotIndex !== DISPLAY_SLOT || !matchesRangedDisplay(event.itemStack, item) || !canAttack(player)) {
+      event.cancel = true;
+      return;
+    }
+    if (type !== BOW) rememberNativeLaunch(player, event.itemStack);
+  }
   if (type === TRIAL_PEARL && player.hasTag("tpsj") && isHoldingDisplay(player, type)) {
     event.cancel = true;
     system.run(() => {
@@ -525,11 +641,19 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity: player }) =
 world.afterEvents.playerLeave.subscribe(({ playerId }) => {
   attackReady.delete(playerId);
   nativeLaunches.delete(playerId);
+  chargingNativeItems.delete(playerId);
 });
 world.afterEvents.playerSpawn.subscribe(({ player }) => {
   attackReady.delete(player.id);
   nativeLaunches.delete(player.id);
+  chargingNativeItems.delete(player.id);
   syncPlayer(player);
+});
+world.afterEvents.playerHotbarSelectedSlotChange.subscribe(({ player, newSlotSelected }) => {
+  const charging = chargingNativeItems.get(player.id);
+  if (newSlotSelected !== DISPLAY_SLOT && charging && isNativeSpear(charging.item.typeId)) {
+    chargingNativeItems.delete(player.id);
+  }
 });
 system.runInterval(moveShots, 1);
 system.runInterval(() => {

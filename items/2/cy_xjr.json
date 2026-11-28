@@ -9,7 +9,7 @@
       }
     },
     "components": {
-      "minecraft:icon": "flower_xjr",
+      "minecraft:icon": "nether_wart",
       "minecraft:display_name": {
         "value": "§r§f§l[§gD+§f] §f§4血蛟§b兰§f\n\n血蛟兰，盛产于§a木属性§f洞天\n是做丹药的重要材料\n§2可以直接作为丹药吃\n\n§r§7饮食后：§9\n+30  力量（60s）\n+30  防御（60s）\n§4-50  生命"
       },

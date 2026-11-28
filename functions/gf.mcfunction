@@ -153,6 +153,12 @@ execute as @a[hasitem={item=gf:zj_3,location=slot.weapon.mainhand},scores={gf=0,
 execute as @a[hasitem={item=gf:zj_3,location=slot.weapon.mainhand},scores={gf=103,dj=1..},tag=!gf,rxm=89] run clear @s gf:zj_3 0 1
 execute as @a[scores={gf=103,gftime=888}] run tag @s add gf
 
+#####################身化他自在
+execute as @a[hasitem={item=gf:zj_4,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 900
+execute as @a[hasitem={item=gf:zj_4,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gf 104
+execute as @a[hasitem={item=gf:zj_4,location=slot.weapon.mainhand},scores={gf=104,dj=1..},tag=!gf,rxm=89] run clear @s gf:zj_4 0 1
+execute as @a[scores={gf=104,gftime=900}] run tag @s add gf
+
 #####################千机玉寰金章######################
 execute as @a[hasitem={item=gf:yy_1,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gftime 500
 execute as @a[hasitem={item=gf:yy_1,location=slot.weapon.mainhand},scores={gf=0,dj=1..},tag=!gf,rxm=89] run scoreboard players set @s gf 301

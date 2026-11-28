@@ -9,7 +9,7 @@
       }
     },
     "components": {
-      "minecraft:icon": "flower_jjs",
+      "minecraft:icon": "hanging_roots",
       "minecraft:display_name": {
         "value": "§r§f§l[§gD+§f] §f§e金精§f参§f\n\n金精参，盛产于§a木属性§f洞天\n是做丹药的重要材料\n§2可以直接作为丹药吃\n\n§r§7饮食后：\n§4-500 生命"
       },

@@ -10,7 +10,6 @@
       },
       "minecraft:wearable": {
         "slot": "slot.armor.head",
-        "dispensable": true,
         "protection": 0
       },
       "minecraft:durability": {

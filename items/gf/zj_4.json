@@ -2,7 +2,7 @@
   "format_version": "1.21.50", 
   "minecraft:item": {
     "description": {
-      "identifier": "gf:zj_2",
+      "identifier": "gf:zj_4",
       "menu_category": {
         "category": "items",
         "group": "minecraft:itemGroup.name.bed", 
