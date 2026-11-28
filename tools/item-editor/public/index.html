@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玄黄纪元 · 物品可视化编辑器</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">✦</span>
+      <div>
+        <h1>玄黄纪元 · 物品编辑器</h1>
+        <p>功法 / 武器 / 防具 · 数据驱动 JSON 生成与实时预览</p>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-kind="technique">📜 功法</button>
+      <button class="tab" data-kind="weapon">⚔ 武器</button>
+      <button class="tab" data-kind="armor">🛡 防具</button>
+    </div>
+
+    <div class="top-actions">
+      <select id="existingSelect" title="加载已有物品文件">
+        <option value="">从已有 items/ 加载...</option>
+      </select>
+      <button id="configBtn" class="btn ghost">⚙ 目录</button>
+      <button id="saveBtn" class="btn primary">💾 保存到 items/</button>
+      <button id="shutdownBtn" class="btn ghost" title="停止本地编辑器服务">⏻</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左栏：编辑区 -->
+    <section class="pane editor-pane">
+      <div class="card">
+        <h2>基础信息</h2>
+        <div class="grid-2">
+          <label>
+            <span>物品 ID（identifier）</span>
+            <input id="itemId" type="text" placeholder="gf:my_tech" />
+          </label>
+          <label>
+            <span>保存相对路径（items/ 下）</span>
+            <input id="savePath" type="text" placeholder="gf/my_tech.json" />
+          </label>
+          <label>
+            <span>图标名（minecraft:icon）</span>
+            <div class="input-with-btn">
+              <input id="iconName" type="text" placeholder="book_normal" />
+              <button id="pickVanillaIconBtn" class="btn ghost sm" type="button">📦 原版图标</button>
+            </div>
+          </label>
+          <label>
+            <span>创造栏分组（带命名空间）</span>
+            <input id="menuGroup" type="text" placeholder="minecraft:itemGroup.name.bed" />
+          </label>
+        </div>
+
+        <div class="row-inline">
+          <label class="checkbox">
+            <input id="glint" type="checkbox" checked />
+            <span>附魔流光（minecraft:glint）</span>
+          </label>
+          <label class="upload-btn">
+            <span>🖼 选择本地预览图片 (PNG)</span>
+            <input id="imageUpload" type="file" accept="image/*" hidden />
+          </label>
+          <button id="clearImageBtn" class="btn ghost sm" type="button">清除本地图</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>名称与描述（支持 Minecraft § 颜色代码）</h2>
+          <button id="autoDescBtn" class="btn ghost sm" type="button">✨ 自动生成描述</button>
+        </div>
+        <div id="colorPalette" class="palette" title="点击插入颜色/样式代码到当前输入框"></div>
+        <label>
+          <span>展示名称（首行）</span>
+          <input id="displayTitle" type="text" placeholder="§r[§aC§r] 九霄御雷诀§r" />
+        </label>
+        <label>
+          <span>多行说明（Lore，每行自动拼接为 \n）</span>
+          <textarea id="displayLore" rows="5" placeholder="引九天雷霆淬炼肉身&#10;&#10;§e修行时间: 600s"></textarea>
+        </label>
+      </div>
+
+      <!-- 专属配置区：功法 -->
+      <div class="card kind-panel" data-panel="technique">
+        <div class="card-head">
+          <h2>功法配置（gold:technique）</h2>
+          <span id="typeConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>功法名称（name）</span>
+            <input id="techName" type="text" placeholder="九霄御雷诀" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="techType" type="number" min="1" placeholder="201" />
+          </label>
+          <label>
+            <span>品阶标签（tier）</span>
+            <input id="techTier" type="text" placeholder="§7筑基" />
+          </label>
+          <label>
+            <span>最低境界（minRealm）</span>
+            <select id="techMinRealm"></select>
+          </label>
+          <label>
+            <span>领悟秒数（duration）</span>
+            <input id="techDuration" type="number" min="1" value="600" />
+          </label>
+          <label>
+            <span>每秒耗灵（manaCost）</span>
+            <input id="techManaCost" type="number" min="0" value="3" />
+          </label>
+        </div>
+        <div class="grid-3 mt">
+          <label>
+            <span>奇物倍率 · 奇物ID（可选）</span>
+            <input id="techTreasureId" type="number" min="1" placeholder="留空不启用" />
+          </label>
+          <label>
+            <span>奇物倍率 · 倍数（可选）</span>
+            <input id="techTreasureMult" type="number" min="1" placeholder="如 2" />
+          </label>
+          <label>
+            <span>在线人数倍率属性（逗号分隔）</span>
+            <input id="techScaleOnline" type="text" placeholder="如 maxHealth,attack" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 专属配置区：武器 -->
+      <div class="card kind-panel hidden" data-panel="weapon">
+        <div class="card-head">
+          <h2>武器配置（gold:weapon）</h2>
+          <span id="weaponConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>武器名称（name）</span>
+            <input id="weaponName" type="text" placeholder="青锋剑" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="weaponType" type="number" min="1" placeholder="1001" />
+          </label>
+          <label>
+            <span>攻击方式</span>
+            <select id="weaponMode">
+              <option value="melee">近战</option>
+              <option value="projectile">远程投射</option>
+              <option value="spirit">技能：灵力枪 (spirit)</option>
+              <option value="flintlock">技能：燧发枪 (flintlock)</option>
+              <option value="sabre">技能：灵力弯刀 (sabre)</option>
+            </select>
+          </label>
+          <label>
+            <span>攻击冷却（tick）</span>
+            <input id="weaponCooldown" type="number" min="0" value="10" />
+          </label>
+          <label>
+            <span>展示品 ID（留空默认）</span>
+            <input id="weaponDisplay" type="text" placeholder="留空自动使用默认展示品" />
+          </label>
+          <label>
+            <span>投射物实体 ID（远程必填）</span>
+            <input id="weaponProjectile" type="text" placeholder="如 minecraft:arrow" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 专属配置区：防具 -->
+      <div class="card kind-panel hidden" data-panel="armor">
+        <div class="card-head">
+          <h2>防具配置（gold:armor）</h2>
+          <span id="armorConflictHint" class="badge"></span>
+        </div>
+        <div class="grid-3">
+          <label>
+            <span>防具名称（name）</span>
+            <input id="armorName" type="text" placeholder="玄铁道袍" />
+          </label>
+          <label>
+            <span>唯一编号（type）</span>
+            <input id="armorType" type="number" min="1" placeholder="1001" />
+          </label>
+          <label>
+            <span>穿戴部位（wearable）</span>
+            <select id="armorSlot">
+              <option value="slot.armor.head">头盔 (head)</option>
+              <option value="slot.armor.chest" selected>胸甲 (chest)</option>
+              <option value="slot.armor.legs">护腿 (legs)</option>
+              <option value="slot.armor.feet">靴子 (feet)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>属性加成（留空不写入）</h2>
+          <button id="clearStatsBtn" class="btn ghost sm" type="button">清空属性</button>
+        </div>
+        <div id="statsGrid" class="stats-grid"></div>
+      </div>
+    </section>
+
+    <!-- 右栏：实时预览区 -->
+    <section class="pane preview-pane">
+      <div class="card preview-stage">
+        <div class="card-head">
+          <h2>游戏内实时预览</h2>
+          <span id="previewMeta" class="muted"></span>
+        </div>
+
+        <div class="mc-showcase">
+          <div class="mc-slot" id="previewSlot">
+            <img id="previewIcon" alt="物品图标" />
+            <div class="glint-overlay" id="glintOverlay"></div>
+          </div>
+          <div class="mc-tooltip" id="mcTooltip"></div>
+        </div>
+        <p class="drop-tip">提示：可以直接把本地 PNG 图标拖拽到左侧方框里实时预览，或在「⚙ 目录」中关联资源包目录自动匹配贴图。</p>
+      </div>
+
+      <div class="card json-card">
+        <div class="card-head">
+          <h2>生成 JSON 预览</h2>
+          <div class="btn-group">
+            <button id="copyJsonBtn" class="btn ghost sm" type="button">📋 复制 JSON</button>
+            <button id="downloadJsonBtn" class="btn ghost sm" type="button">⬇ 下载</button>
+          </div>
+        </div>
+        <pre id="jsonOutput"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- 目录配置弹窗 -->
+  <dialog id="configDialog" class="modal">
+    <form method="dialog">
+      <h3>目录设置</h3>
+      <label>
+        <span>行为包 items 目录（保存与读取目标）</span>
+        <input id="cfgItemsDir" type="text" />
+      </label>
+      <label>
+        <span>资源包根目录（可选，用于按 icon 自动加载 PNG 贴图）</span>
+        <input id="cfgTexturesDir" type="text" placeholder="留空则使用默认占位图或本地拖拽图片" />
+      </label>
+      <div class="modal-actions">
+        <button class="btn ghost" value="cancel">取消</button>
+        <button id="cfgSaveBtn" class="btn primary" value="ok">应用</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 原版图标选择器弹窗 -->
+  <dialog id="iconPickerDialog" class="modal modal-wide resizable">
+    <div class="modal-head">
+      <h3>选择 Minecraft 原版自带图标 <span id="iconCountBadge" class="muted"></span></h3>
+      <div class="picker-controls">
+        <button id="iconZoomOutBtn" class="btn ghost sm" type="button" title="缩小图标">－</button>
+        <input id="iconZoomRange" type="range" min="20" max="64" step="4" value="28" title="缩放图标大小" />
+        <button id="iconZoomInBtn" class="btn ghost sm" type="button" title="放大图标">＋</button>
+        <span id="iconZoomLabel" class="muted">28px</span>
+        <button id="iconMaximizeBtn" class="btn ghost sm" type="button" title="放大/还原窗口">⛶ 放大窗口</button>
+        <button id="closeIconPickerBtn" class="btn ghost sm" type="button">✕ 关闭</button>
+      </div>
+    </div>
+    <div class="picker-toolbar">
+      <input id="iconSearch" type="text" placeholder="输入中文名或英文 ID 查找（支持空格多词，按回车选中第一项）..." />
+      <div class="picker-cats" id="iconCats">
+        <button class="cat-btn active" data-cat="all" type="button">全部</button>
+        <button class="cat-btn" data-cat="book" type="button">📜 书籍/卷轴</button>
+        <button class="cat-btn" data-cat="weapon" type="button">⚔ 武器</button>
+        <button class="cat-btn" data-cat="armor" type="button">🛡 防具</button>
+        <button class="cat-btn" data-cat="tool" type="button">⛏ 工具</button>
+        <button class="cat-btn" data-cat="pill" type="button">🧪 丹药/食物</button>
+        <button class="cat-btn" data-cat="material" type="button">💎 宝石/材料</button>
+        <button class="cat-btn" data-cat="other" type="button">📦 其他</button>
+      </div>
+    </div>
+    <div id="vanillaIconGrid" class="icon-grid"></div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="/vanilla-icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

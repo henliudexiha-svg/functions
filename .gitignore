@@ -1,0 +1,8 @@
+# 物品编辑器本地贴图缓存
+.texture-cache/
+**/.texture-cache/
+
+# 临时与备份文件
+*.bak
+.DS_Store
+Thumbs.db
