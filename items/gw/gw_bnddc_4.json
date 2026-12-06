@@ -2,7 +2,7 @@
   "format_version": "1.21.10",
   "minecraft:item": {
     "description": {
-      "identifier": "gw:bnddc_4",
+      "identifier": "gw:bnddc_2",
       "menu_category": {
         "category": "nature",
         "group": "minecraft:itemGroup.name.none"
