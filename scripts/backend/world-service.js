@@ -1,6 +1,7 @@
 import { GameMode, world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
 import { readJsonProperty, writeJsonProperty } from "../core/storage.js";
+import { MOB_COMBAT_ATTRIBUTES, MOB_COMBAT_PROPERTIES } from "../data/attributes.js";
 import { getWeatherById, resolveWeatherByRoll } from "../data/weather.js";
 import { protectNativeHealth, strikePlayerWithStorm } from "./combat-service.js";
 import { applyNaturalRegen } from "./cultivation-service.js";
@@ -13,6 +14,10 @@ import { getProfile, saveProfile } from "./player-state.js";
 
 const WORLD_TIME_KEY = "gold:world_time_v2";
 const DIMENSIONS = ["overworld", "nether", "the_end"];
+const MOB_RUNTIME_PROPERTIES = [
+  "gold:mob_hp", "gold:mob_max_hp", "gold:mob_atk", "gold:mob_def", "gold:mob_hx", "gold:mob_roll",
+  ...Object.values(MOB_COMBAT_PROPERTIES),
+];
 
 /** @typedef {{ day: number, daytime: number, weatherId: string, regenCounter: number, stormCounter: number }} WorldTimeState */
 
@@ -69,7 +74,7 @@ export function initializeMob(entity) {
   }
   if (!def) {
     if (legacy || configured) {
-      for (const key of ["gold:mob_hp", "gold:mob_max_hp", "gold:mob_atk", "gold:mob_def", "gold:mob_hx", "gold:mob_roll"]) {
+      for (const key of MOB_RUNTIME_PROPERTIES) {
         entity.setDynamicProperty(key, undefined);
       }
       if (configured) entity.removeTag(MOB_CONFIGURED_TAG);
@@ -92,6 +97,9 @@ export function initializeMob(entity) {
   entity.setDynamicProperty("gold:mob_atk", atk);
   entity.setDynamicProperty("gold:mob_def", fy);
   entity.setDynamicProperty("gold:mob_hx", def.healthRegen);
+  for (const { key } of MOB_COMBAT_ATTRIBUTES) {
+    entity.setDynamicProperty(MOB_COMBAT_PROPERTIES[key], def.combat[key] || undefined);
+  }
   if (legacy) entity.setDynamicProperty("gold:mob_roll", undefined);
 
   if (isNight && getCurrentWeather().bloodMoon) {

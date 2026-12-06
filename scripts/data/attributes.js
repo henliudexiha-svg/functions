@@ -48,6 +48,27 @@ export const MOB_ATTRIBUTES = /** @type {const} */ ([
   { key: "healthRegen", label: "每秒回血", min: 0 },
 ]);
 
+export const MOB_COMBAT_PROPERTIES = /** @type {const} */ ({
+  accuracy: "gold:mob_accuracy",
+  criticalChance: "gold:mob_critical_chance",
+  criticalDamage: "gold:mob_critical_damage",
+  trueDamage: "gold:mob_true_damage",
+  lifeSteal: "gold:mob_life_steal",
+  evasion: "gold:mob_evasion",
+  criticalResistance: "gold:mob_critical_resistance",
+  criticalDamageReduction: "gold:mob_critical_damage_reduction",
+  mitigation: "gold:mob_mitigation",
+  shield: "gold:mob_shield",
+});
+
+/** @typedef {keyof typeof MOB_COMBAT_PROPERTIES} MobCombatAttribute */
+
+export const MOB_COMBAT_ATTRIBUTES = (/** @type {MobCombatAttribute[]} */ (Object.keys(MOB_COMBAT_PROPERTIES)))
+  .map((key) => {
+    const schema = ATTRIBUTE_BY_ID.get(key);
+    return { key, label: schema?.label ?? "初始护盾", unit: schema?.unit ?? "", min: schema?.min ?? 0 };
+  });
+
 /**
  * 将旧版简写属性对象（如 { hp2: 350, hx: 2 }）标准化为统一属性键对象。
  * 同时兼容已经使用标准键的对象。

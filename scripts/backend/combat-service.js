@@ -1,5 +1,6 @@
 import { GameMode, system, world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
+import { MOB_COMBAT_PROPERTIES } from "../data/attributes.js";
 import { BOW, FISHING_ROD, SKILL_TEMPLATES, TRIDENT } from "../data/equipment.js";
 import { getRealm } from "../data/realms.js";
 import { formatTreasureLabel } from "../data/treasures.js";
@@ -10,7 +11,7 @@ import {
   equippedWeapon, isHoldingDisplay, isRangedDisplay, matchesRangedDisplay,
   nativeRangedWeapon, syncRangedDisplayState, TRIAL_ITEM, wasMeleeDisplayBroken,
 } from "./equipment-service.js";
-import { readMobStat } from "./mob-service.js";
+import { readMobCombatStat, readMobStat } from "./mob-service.js";
 import { getComputedStats, getProfile, saveProfile } from "./player-state.js";
 import { formatTechniqueLabel } from "./technique-service.js";
 
@@ -117,11 +118,11 @@ function readAttackStats(attacker, weapon) {
   if (!isPlayer(attacker)) {
     return {
       attack: readMobStat(attacker, MOB_ATK_KEY) ?? 0,
-      accuracy: 0,
-      criticalChance: 0,
-      criticalDamage: 0,
-      trueDamage: 0,
-      lifeSteal: 0,
+      accuracy: readMobCombatStat(attacker, "accuracy"),
+      criticalChance: readMobCombatStat(attacker, "criticalChance"),
+      criticalDamage: readMobCombatStat(attacker, "criticalDamage"),
+      trueDamage: readMobCombatStat(attacker, "trueDamage"),
+      lifeSteal: readMobCombatStat(attacker, "lifeSteal"),
     };
   }
   const computed = getComputedStats(attacker);
@@ -143,11 +144,11 @@ function readDefenseStats(target) {
   if (!isPlayer(target)) {
     return {
       defense: readMobStat(target, MOB_DEF_KEY) ?? 0,
-      evasion: 0,
-      shield: 0,
-      mitigation: 0,
-      criticalResistance: 0,
-      criticalDamageReduction: 0,
+      evasion: readMobCombatStat(target, "evasion"),
+      shield: readMobCombatStat(target, "shield"),
+      mitigation: readMobCombatStat(target, "mitigation"),
+      criticalResistance: readMobCombatStat(target, "criticalResistance"),
+      criticalDamageReduction: readMobCombatStat(target, "criticalDamageReduction"),
     };
   }
   const profile = getProfile(target);
@@ -230,6 +231,9 @@ export function applyDamage(target, hit, cause) {
     saveProfile(target, profile);
     if (profile.hp <= 0) defeatPlayer(target, cause);
   } else {
+    if (hit.shield !== readMobCombatStat(target, "shield")) {
+      target.setDynamicProperty(MOB_COMBAT_PROPERTIES.shield, hit.shield || undefined);
+    }
     setEntityHp(target, hp - hit.damage);
     if (hp - hit.damage <= 0) {
       eventBus.emit("mob:killed", { entity: target });
@@ -286,7 +290,13 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
     applyDamage(target, hit, cause);
   }
 
-  if (!isPlayer(attacker) || !isEntityAlive(attacker) || targets.length === 0) return;
+  if (!isPlayer(attacker)) {
+    if (lifeSteal > 0 && isEntityAlive(attacker)) {
+      setEntityHp(attacker, Math.min(getEntityMaxHp(attacker), getEntityHp(attacker) + lifeSteal));
+    }
+    return;
+  }
+  if (!isEntityAlive(attacker) || targets.length === 0) return;
   const profile = getProfile(attacker);
   if (lifeSteal > 0) {
     const maxHp = getEntityMaxHp(attacker);

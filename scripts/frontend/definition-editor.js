@@ -1,13 +1,18 @@
 import { ItemTypes } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { eventBus } from "../core/event-bus.js";
-import { ATTRIBUTE_BY_ID, ATTRIBUTE_BY_LEGACY, ATTRIBUTE_SCHEMAS, EQUIPMENT_ATTRIBUTES, MOB_ATTRIBUTES } from "../data/attributes.js";
+import {
+  ATTRIBUTE_BY_ID, ATTRIBUTE_BY_LEGACY, ATTRIBUTE_SCHEMAS, EQUIPMENT_ATTRIBUTES,
+  MOB_ATTRIBUTES, MOB_COMBAT_ATTRIBUTES,
+} from "../data/attributes.js";
 import { FISHING_ROD, SKILL_TEMPLATES } from "../data/equipment.js";
 import { showForm, showSchemaModal } from "./form-engine.js";
 
 /** @typedef {import("@minecraft/server").Player} Player */
 /** @typedef {import("../backend/mob-service.js").MobDefinition} MobDefinition */
 /** @typedef {import("../backend/mob-service.js").MobItemDrop} MobItemDrop */
+/** @typedef {import("../backend/mob-service.js").MobCombatStats} MobCombatStats */
+/** @typedef {Omit<MobDefinition, "combat"> & { combat: Partial<MobCombatStats> }} MobDraft */
 /** @typedef {import("./form-engine.js").FormFieldSchema} Field */
 
 const PAGE_SIZE = 12;
@@ -188,9 +193,13 @@ async function editDrop(player, maxAmount, prior) {
   return { item: requireItemId(drop.item), chance, min: drop.min, max: drop.max };
 }
 
-/** @param {MobDefinition} spec */
+/** @param {MobDraft} spec */
 function describeMob(spec) {
   const stats = MOB_ATTRIBUTES.map(({ key, label }) => `${label} ${spec[key]}`);
+  for (const { key, label, unit } of MOB_COMBAT_ATTRIBUTES) {
+    const value = spec.combat[key];
+    if (value) stats.push(`${label} ${value}${unit}`);
+  }
   stats.push(`物品掉落 · ${spec.itemDrops.length} 条规则`);
   return stats.join("\n");
 }
@@ -222,7 +231,7 @@ async function editMobDrops(player, rules, maxAmount) {
   }
 }
 
-/** @param {Player} player @param {string} name @param {MobDefinition} [draft] */
+/** @param {Player} player @param {string} name @param {MobDraft} [draft] */
 async function editMobAttributes(player, name, draft) {
   const fields = MOB_ATTRIBUTES.map(({ key, label, min }) => intField(key, label, min, draft?.[key]));
   const values = await showSchemaModal(player, `${name}§r · 属性`, fields, "确认");
@@ -231,24 +240,39 @@ async function editMobAttributes(player, name, draft) {
   return { maxHealth, attack, defense, healthRegen };
 }
 
+/** @param {Player} player @param {MobDraft} draft */
+async function editMobCombatAttributes(player, draft) {
+  const fields = MOB_COMBAT_ATTRIBUTES.map(({ key, label, unit, min }) => ({
+    ...intField(key, unit ? `${label}（${unit}）` : label, min, draft.combat[key] ?? 0, false),
+    placeholder: "留空保持，填 0 清零",
+  }));
+  const values = await showSchemaModal(player, `${draft.name}§r · 战斗属性`, fields, "确认");
+  if (!values) return;
+  for (const { key } of MOB_COMBAT_ATTRIBUTES) {
+    if (values[key] !== undefined) draft.combat[key] = values[key];
+  }
+}
+
 /** @param {Player} player @param {string} name */
 async function editMob(player, name) {
   const { current: original, maxDropAmount } = requestDefinition(player, "mob", "get", { key: name });
-  /** @type {MobDefinition | undefined} */
-  let draft = original && { ...original, itemDrops: [...original.itemDrops] };
+  /** @type {MobDraft | undefined} */
+  let draft = original && { ...original, combat: { ...original.combat }, itemDrops: [...original.itemDrops] };
   if (!draft) {
     const stats = await editMobAttributes(player, name);
     if (!stats) return;
-    draft = { name, ...stats, itemDrops: [] };
+    draft = { name, ...stats, combat: {}, itemDrops: [] };
   }
   while (player.isValid) {
-    const action = await choose(player, `${name}§r · 怪物`, ["修改属性", "编辑掉落", "保存定义", "返回"], describeMob(draft));
+    const action = await choose(player, `${name}§r · 怪物`, ["修改属性", "战斗属性", "编辑掉落", "保存定义", "返回"], describeMob(draft));
     if (action === 0) {
       const stats = await editMobAttributes(player, name, draft);
       if (stats) draft = { ...draft, ...stats };
     } else if (action === 1) {
-      await editMobDrops(player, draft.itemDrops, maxDropAmount);
+      await editMobCombatAttributes(player, draft);
     } else if (action === 2) {
+      await editMobDrops(player, draft.itemDrops, maxDropAmount);
+    } else if (action === 3) {
       requestDefinition(player, "mob", "save", { key: name, value: draft, expected: original });
       player.sendMessage(`§a[怪物] 已保存 ${name}§r。`);
       return;

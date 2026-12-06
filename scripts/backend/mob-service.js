@@ -1,13 +1,15 @@
 import { ItemTypes, world } from "@minecraft/server";
 import { DataRegistry } from "../core/registry.js";
 import { readJsonProperty, writeJsonProperty } from "../core/storage.js";
-import { MOB_ATTRIBUTES } from "../data/attributes.js";
+import { MOB_ATTRIBUTES, MOB_COMBAT_ATTRIBUTES, MOB_COMBAT_PROPERTIES } from "../data/attributes.js";
 import { MAX_DROP_AMOUNT, spawnItemStacks } from "./item-drops.js";
 
 /**
  * @typedef {{ item: string, chance: number, min: number, max: number }} MobItemDrop
+ * @typedef {import("../data/attributes.js").MobCombatAttribute} MobCombatAttribute
+ * @typedef {Record<MobCombatAttribute, number>} MobCombatStats
  * @typedef {{ name: string, maxHealth: number, attack: number, defense: number,
- *   healthRegen: number, itemDrops: MobItemDrop[] }} MobDefinition
+ *   healthRegen: number, combat: MobCombatStats, itemDrops: MobItemDrop[] }} MobDefinition
  */
 const MOB_DEFINITIONS_KEY = "gold:mob_definitions_v1";
 const savedMobs = new Map();
@@ -17,7 +19,7 @@ export const LEGACY_MOB_READY_TAG = "gold:mob_ready";
 
 /** @param {any} raw @returns {MobDefinition} */
 function validateMob(raw) {
-  const { name, itemDrops } = raw;
+  const { name, itemDrops, combat = {} } = raw;
   if (typeof name !== "string" || !name.trim() || name.length > 255) {
     throw new Error("怪物名称需为 1–255 个字符。");
   }
@@ -27,12 +29,23 @@ function validateMob(raw) {
       throw new Error(`${label}必须是大于等于 ${min} 的有效整数。`);
     }
   }
+  if (!combat || typeof combat !== "object" || Array.isArray(combat)) {
+    throw new Error("怪物战斗属性格式无效。");
+  }
+  const combatStats = /** @type {MobCombatStats} */ (Object.fromEntries(MOB_COMBAT_ATTRIBUTES.map(({ key, label, min }) => {
+    const value = combat[key] ?? 0;
+    if (!Number.isInteger(value) || value < min || value > 2147483647) {
+      throw new Error(`${label}必须是大于等于 ${min} 的有效整数。`);
+    }
+    return [key, value];
+  })));
   return {
     name,
     maxHealth: raw.maxHealth,
     attack: raw.attack,
     defense: raw.defense,
     healthRegen: raw.healthRegen,
+    combat: combatStats,
     itemDrops: itemDrops === undefined ? [] : validateDrops(itemDrops),
   };
 }
@@ -63,6 +76,11 @@ export function readMobStat(entity, key) {
   if (!mobRegistry.has(entity.nameTag)) return undefined;
   const value = entity.getDynamicProperty(key);
   return typeof value === "number" ? value : undefined;
+}
+
+/** @param {import("@minecraft/server").Entity} entity @param {MobCombatAttribute} key */
+export function readMobCombatStat(entity, key) {
+  return readMobStat(entity, MOB_COMBAT_PROPERTIES[key]) ?? 0;
 }
 
 export function loadMobSpecs() {
