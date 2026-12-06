@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.10",
+  "minecraft:item": {
+    "description": {
+      "identifier": "gw:bnddc_3",
+      "menu_category": {
+        "category": "nature",
+        "group": "minecraft:itemGroup.name.none"
+      }
+    },
+    "components": {
+      "minecraft:icon": "fermented_spider_eye",
+      "minecraft:display_name": {
+        "value": "§r§f§l[§gE+§f] §7§l百年蠹蠹虫肉\n\n平平无奇，没什么特别的\n大玄国特有产物，可以入药"
+      },
+      "minecraft:max_stack_size": 64,
+      "minecraft:allow_off_hand": false
+    }
+  }
+}

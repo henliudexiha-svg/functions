@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.10",
+  "minecraft:item": {
+    "description": {
+      "identifier": "gw:qmlt_1",
+      "menu_category": {
+        "category": "nature",
+        "group": "minecraft:itemGroup.name.none"
+      }
+    },
+    "components": {
+      "minecraft:icon": "turtle_scute",
+      "minecraft:display_name": {
+        "value": "§r[§2D§r] §a§l青木灵蜕\n\n§r§7平平无奇的树精原皮\n内里仍残存着些许草木清香\n质地坚韧"
+      },
+      "minecraft:max_stack_size": 64,
+      "minecraft:allow_off_hand": false
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format_version": "1.21.130",
+  "minecraft:item": {
+    "description": {
+      "identifier": "gf:new_technique",
+      "menu_category": {
+        "category": "items",
+        "group": "minecraft:itemGroup.name.bed",
+        "is_hidden_in_commands": false
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "§r[§aC§r] 九霄御雷诀§r\n\n引九天雷霆淬炼肉身\n\n§e修行时间: 600s\n§e所需灵力: x5\n\n§9学习此功法可以：\n§9+80 攻击力\n§9+10% 暴击率"
+      },
+      "minecraft:icon": "book_normal",
+      "minecraft:glint": true,
+      "gold:technique": {
+        "type": 201,
+        "name": "九霄御雷诀",
+        "tier": "§7筑基",
+        "minRealm": 5,
+        "duration": 600,
+        "manaCost": 5,
+        "attributes": {
+          "attack": 80,
+          "criticalChance": 10
+        }
+      }
+    }
+  }
+}

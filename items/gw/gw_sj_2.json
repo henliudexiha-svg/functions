@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.10",
+  "minecraft:item": {
+    "description": {
+      "identifier": "gw:sj_2",
+      "menu_category": {
+        "category": "nature",
+        "group": "minecraft:itemGroup.name.none"
+      }
+    },
+    "components": {
+      "minecraft:icon": "slime_ball",
+      "minecraft:display_name": {
+        "value": "§r[§gE+§r] §a§l碧髓灵胶\n§r§7树精体内溢出的半透明汁液\n蕴含微弱的木之本源\n具有极佳的粘合与愈合特性"
+      },
+      "minecraft:max_stack_size": 64,
+      "minecraft:allow_off_hand": false
+    }
+  }
+}
