@@ -1,24 +1,24 @@
 import { GameMode, world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
 import { readJsonProperty, writeJsonProperty } from "../core/storage.js";
-import { MOB_BY_NAME } from "../data/mobs.js";
 import { getWeatherById, resolveWeatherByRoll } from "../data/weather.js";
 import { protectNativeHealth, strikePlayerWithStorm } from "./combat-service.js";
 import { applyNaturalRegen } from "./cultivation-service.js";
+import { dropMobLoot, LEGACY_MOB_READY_TAG, loadMobSpecs, MOB_CONFIGURED_TAG, mobRegistry } from "./mob-service.js";
 import { getProfile, saveProfile } from "./player-state.js";
 
 /**
- * 世界服务：怪物初始化/自然回血/掉落 + 日期与天气调度（替代 gw.mcfunction、gw_drops.mcfunction、day.mcfunction）。
+ * 世界服务：怪物初始化、自然回血、掉落与日期天气调度。
  */
 
 const WORLD_TIME_KEY = "gold:world_time_v2";
 const DIMENSIONS = ["overworld", "nether", "the_end"];
-const MOB_INIT_TAG = "gold:mob_ready";
 
 /** @typedef {{ day: number, daytime: number, weatherId: string, regenCounter: number, stormCounter: number }} WorldTimeState */
 
 /** @type {WorldTimeState} */
 let worldTime = { day: 1, daytime: 0, weatherId: "sunny_a", regenCounter: 0, stormCounter: 0 };
+let worldLoaded = false;
 
 export function getWorldTime() {
   return worldTime;
@@ -32,28 +32,17 @@ export function getCurrentWeather() {
 export function initWorldService() {
   world.afterEvents.worldLoad.subscribe(() => {
     worldTime = readJsonProperty(world, WORLD_TIME_KEY, worldTime);
+    loadMobSpecs();
+    worldLoaded = true;
   });
 
   world.afterEvents.entitySpawn.subscribe(({ entity }) => {
-    if (entity.isValid) initializeMob(entity);
+    if (worldLoaded && entity.isValid) initializeMob(entity);
   });
 
   eventBus.on("mob:killed", ({ entity }) => {
     if (!entity?.isValid) return;
-    const def = MOB_BY_NAME.get(entity.nameTag);
-    if (def && def.drops.length) {
-      const roll = Number(entity.getDynamicProperty("gold:mob_roll") ?? (1 + Math.floor(Math.random() * 10000)));
-      const { x, y, z } = entity.location;
-      for (const drop of def.drops) {
-        if (roll >= drop.minRoll && roll <= drop.maxRoll) {
-          try {
-            entity.dimension.runCommand(`structure load "${drop.structure}" ${x.toFixed(1)} ${(y + 0.5).toFixed(1)} ${z.toFixed(1)}`);
-          } catch (error) {
-            console.warn(`[Gold World] 结构掉落 ${drop.structure} 失败: ${error}`);
-          }
-        }
-      }
-    }
+    dropMobLoot(entity);
     try {
       entity.kill();
     } catch {
@@ -67,39 +56,55 @@ export function initWorldService() {
  * @param {import("@minecraft/server").Entity} entity
  */
 export function initializeMob(entity) {
-  if (!entity.isValid || entity.typeId === "minecraft:player" || entity.hasTag(MOB_INIT_TAG)) return;
-  const def = MOB_BY_NAME.get(entity.nameTag);
-  if (!def) return;
+  if (!entity.isValid || entity.typeId === "minecraft:player") return false;
+  const def = mobRegistry.get(entity.nameTag);
+  const configured = entity.hasTag(MOB_CONFIGURED_TAG);
+  if (configured && def) return true;
+  const legacy = entity.hasTag(LEGACY_MOB_READY_TAG);
+  if (legacy) {
+    if (entity.nameTag === "§a树妖" && entity.getEffect("minecraft:speed")?.amplifier === 1) {
+      entity.removeEffect("minecraft:speed");
+    }
+    entity.removeTag(LEGACY_MOB_READY_TAG);
+  }
+  if (!def) {
+    if (legacy || configured) {
+      for (const key of ["gold:mob_hp", "gold:mob_max_hp", "gold:mob_atk", "gold:mob_def", "gold:mob_hx", "gold:mob_roll"]) {
+        entity.setDynamicProperty(key, undefined);
+      }
+      if (configured) entity.removeTag(MOB_CONFIGURED_TAG);
+    }
+    return false;
+  }
 
   const isNight = worldTime.daytime >= 13000;
   const scale = isNight ? 1.5 : 1;
   const hp = Math.floor(def.maxHealth * scale);
   const atk = Math.floor(def.attack * scale);
   const fy = Math.floor(def.defense * scale);
-  let roll = 1 + Math.floor(Math.random() * 10000);
-  if (isNight) roll = Math.max(1, Math.floor((roll * 2) / 3));
+  const oldHp = legacy ? entity.getDynamicProperty("gold:mob_hp") : undefined;
+  const oldMaxHp = legacy ? entity.getDynamicProperty("gold:mob_max_hp") : undefined;
+  const hpRatio = typeof oldHp === "number" && typeof oldMaxHp === "number" && oldMaxHp > 0
+    ? Math.min(1, Math.max(0, oldHp / oldMaxHp)) : 1;
 
-  entity.setDynamicProperty("gold:mob_hp", hp);
+  entity.setDynamicProperty("gold:mob_hp", Math.ceil(hp * hpRatio));
   entity.setDynamicProperty("gold:mob_max_hp", hp);
   entity.setDynamicProperty("gold:mob_atk", atk);
   entity.setDynamicProperty("gold:mob_def", fy);
-  entity.setDynamicProperty("gold:mob_hx", def.healthRegen ?? 0);
-  entity.setDynamicProperty("gold:mob_roll", roll);
+  entity.setDynamicProperty("gold:mob_hx", def.healthRegen);
+  if (legacy) entity.setDynamicProperty("gold:mob_roll", undefined);
 
-  if (def.effects) {
-    for (const eff of def.effects) {
-      entity.addEffect(eff.type, 20000000, { amplifier: eff.amplifier, showParticles: false });
-    }
-  }
   if (isNight && getCurrentWeather().bloodMoon) {
     entity.addEffect("minecraft:speed", 20000000, { amplifier: 0, showParticles: false });
   }
   protectNativeHealth(entity);
-  entity.addTag(MOB_INIT_TAG);
+  entity.addTag(MOB_CONFIGURED_TAG);
+  return true;
 }
 
 /** 每秒执行：推进世界时间、天气效果、玩家自然回复与怪物维护 */
 export function tickWorldSecond() {
+  if (!worldLoaded) return;
   const overworld = world.getDimension("overworld");
   worldTime.daytime += 20;
   try {
@@ -188,7 +193,7 @@ export function tickWorldSecond() {
   for (const dimId of DIMENSIONS) {
     const dim = world.getDimension(dimId);
     for (const mob of dim.getEntities({ families: ["mob"], excludeTypes: ["minecraft:player"] })) {
-      if (!mob.hasTag(MOB_INIT_TAG)) initializeMob(mob);
+      if (!initializeMob(mob)) continue;
       const hp = mob.getDynamicProperty("gold:mob_hp");
       if (typeof hp !== "number" || hp <= 0) continue;
       protectNativeHealth(mob);

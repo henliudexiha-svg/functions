@@ -36,8 +36,6 @@ const ARMOR_SLOTS = [EquipmentSlot.Head, EquipmentSlot.Chest, EquipmentSlot.Legs
 const RESERVED_SLOTS = new Set([8, WEAPON_SLOT, 35]);
 
 /** @type {Set<string>} */
-const projectileTypes = new Set();
-/** @type {Set<string>} */
 const legacyDisplayTypes = new Set();
 let nextDisplaySource = 0;
 
@@ -105,8 +103,7 @@ export const armorRegistry = new DataRegistry("Armor", validateArmor);
 // 预装载内置武器与防具
 for (const w of buildBuiltInWeapons()) {
   const registered = weaponRegistry.registerBuiltIn(w.item, w);
-  if (registered.projectile) projectileTypes.add(registered.projectile);
-  else legacyDisplayTypes.add(registered.display);
+  if (!registered.projectile) legacyDisplayTypes.add(registered.display);
 }
 for (const a of buildBuiltInArmors()) {
   armorRegistry.registerBuiltIn(a.item, a);
@@ -124,7 +121,7 @@ export function getArmor(itemId) {
 
 /** @param {string} typeId */
 export function isWeaponProjectile(typeId) {
-  return projectileTypes.has(typeId);
+  return weaponRegistry.values().some((weapon) => weapon.projectile === typeId);
 }
 
 /** @param {string} [typeId] */
@@ -142,10 +139,8 @@ export function saveWeaponSpec(definition) {
   if (!ItemTypes.get(spec.item)) throw new Error(`世界里没有物品 ${spec.item}。`);
   if (!ItemTypes.get(spec.display)) throw new Error(`世界里没有展示品 ${spec.display}。`);
   if (spec.projectile && !EntityTypes.get(spec.projectile)) throw new Error(`世界里没有投射物 ${spec.projectile}。`);
-  const stored = weaponRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
-  if (stored.projectile) projectileTypes.add(stored.projectile);
-  writeJsonProperty(world, WEAPON_DP_PREFIX + stored.item.replace(":", "/"), stored);
-  return stored;
+  writeJsonProperty(world, WEAPON_DP_PREFIX + spec.item.replace(":", "/"), spec);
+  return weaponRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
 }
 
 /**
@@ -155,9 +150,22 @@ export function saveWeaponSpec(definition) {
 export function saveArmorSpec(definition) {
   const spec = validateArmor(definition);
   if (!ItemTypes.get(spec.item)) throw new Error(`世界里没有物品 ${spec.item}。`);
-  const stored = armorRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
-  writeJsonProperty(world, ARMOR_DP_PREFIX + stored.item.replace(":", "/"), stored);
-  return stored;
+  writeJsonProperty(world, ARMOR_DP_PREFIX + spec.item.replace(":", "/"), spec);
+  return armorRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
+}
+
+/** @param {string} item */
+export function deleteWeaponSpec(item) {
+  if (!weaponRegistry.has(item)) throw new Error("找不到该武器定义。");
+  writeJsonProperty(world, WEAPON_DP_PREFIX + item.replace(":", "/"), { item, deleted: true });
+  weaponRegistry.delete(item);
+}
+
+/** @param {string} item */
+export function deleteArmorSpec(item) {
+  if (!armorRegistry.has(item)) throw new Error("找不到该防具定义。");
+  writeJsonProperty(world, ARMOR_DP_PREFIX + item.replace(":", "/"), { item, deleted: true });
+  armorRegistry.delete(item);
 }
 
 /** 获取玩家当前装备的武器（位于背包 9 号槽） */
@@ -493,24 +501,7 @@ export function initEquipmentService() {
   });
 
   world.afterEvents.worldLoad.subscribe(() => {
-    // 1. 加载 DynamicProperty 中保存的装备配置
-    for (const key of world.getDynamicPropertyIds()) {
-      const isArmor = key.startsWith(ARMOR_DP_PREFIX);
-      if (!isArmor && !key.startsWith(WEAPON_DP_PREFIX)) continue;
-      const spec = readJsonProperty(world, key, null);
-      if (!spec) continue;
-      try {
-        if (isArmor) armorRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
-        else {
-          const w = weaponRegistry.register(spec.item, spec, { allowOverrideBuiltIn: true });
-          if (w.projectile) projectileTypes.add(w.projectile);
-        }
-      } catch (error) {
-        console.warn(`[Gold Equipment] 加载配置 ${key} 失败: ${error}`);
-      }
-    }
-
-    // 2. 扫描自定义物品的组件声明
+    // 先加载物品组件默认值，再应用世界里的编辑和删除记录。
     for (const itemType of ItemTypes.getAll()) {
       if (itemType.id.startsWith("minecraft:")) continue;
       let item;
@@ -522,8 +513,7 @@ export function initEquipmentService() {
       const wComp = !weaponRegistry.has(itemType.id) && item.getComponent(WEAPON_COMPONENT);
       if (wComp) {
         try {
-          const w = weaponRegistry.register(itemType.id, { .../** @type {any} */ (wComp.customComponentParameters.params), item: itemType.id });
-          if (w.projectile) projectileTypes.add(w.projectile);
+          weaponRegistry.registerBuiltIn(itemType.id, { .../** @type {any} */ (wComp.customComponentParameters.params), item: itemType.id });
         } catch (error) {
           console.warn(`[Gold Equipment] 物品 ${itemType.id} 武器声明失败: ${error}`);
         }
@@ -531,10 +521,24 @@ export function initEquipmentService() {
       const aComp = !armorRegistry.has(itemType.id) && item.getComponent(ARMOR_COMPONENT);
       if (aComp) {
         try {
-          armorRegistry.register(itemType.id, { .../** @type {any} */ (aComp.customComponentParameters.params), item: itemType.id });
+          armorRegistry.registerBuiltIn(itemType.id, { .../** @type {any} */ (aComp.customComponentParameters.params), item: itemType.id });
         } catch (error) {
           console.warn(`[Gold Equipment] 物品 ${itemType.id} 防具声明失败: ${error}`);
         }
+      }
+    }
+
+    for (const key of world.getDynamicPropertyIds()) {
+      const isArmor = key.startsWith(ARMOR_DP_PREFIX);
+      if (!isArmor && !key.startsWith(WEAPON_DP_PREFIX)) continue;
+      const spec = readJsonProperty(world, key, null);
+      if (!spec || typeof spec.item !== "string") continue;
+      const registry = isArmor ? armorRegistry : weaponRegistry;
+      try {
+        if (spec.deleted === true) registry.delete(spec.item);
+        else registry.register(spec.item, spec, { allowOverrideBuiltIn: true });
+      } catch (error) {
+        console.warn(`[Gold Equipment] 加载配置 ${key} 失败: ${error}`);
       }
     }
   });

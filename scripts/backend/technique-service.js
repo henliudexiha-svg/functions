@@ -84,6 +84,10 @@ function validateTechnique(params) {
 export const techniqueRegistry = new DataRegistry("Technique", validateTechnique);
 /** @type {Map<string, TechniqueSpec>} */
 const bookByItemId = new Map();
+/** @type {Map<string, TechniqueSpec>} */
+const defaultBooks = new Map();
+/** @type {Map<number, string>} */
+const itemByTechniqueType = new Map();
 
 /** @param {number} type */
 export function getTechnique(type) {
@@ -93,6 +97,38 @@ export function getTechnique(type) {
 /** @param {string} itemId */
 export function getTechniqueByItem(itemId) {
   return bookByItemId.get(itemId);
+}
+
+export function listTechniqueBooks() {
+  return Array.from(bookByItemId.entries());
+}
+
+/** @param {string} itemId */
+export function getDefaultTechniqueByItem(itemId) {
+  return defaultBooks.get(itemId);
+}
+
+/** @param {string} itemId @param {number} type */
+function assertTechniqueTypeAvailable(itemId, type) {
+  const owner = itemByTechniqueType.get(type);
+  if (owner && owner !== itemId) throw new Error(`功法编号 ${type} 已分配给 ${owner}。`);
+}
+
+/** @param {string} itemId @param {number[]} types */
+function removeTechniqueBook(itemId, types) {
+  bookByItemId.delete(itemId);
+  for (const type of types) {
+    itemByTechniqueType.set(type, itemId);
+    techniqueRegistry.delete(type);
+  }
+}
+
+/** @param {string} itemId */
+export function deleteTechniqueSpec(itemId) {
+  if (!bookByItemId.has(itemId)) throw new Error("找不到该功法定义。");
+  const types = [...itemByTechniqueType].filter(([, owner]) => owner === itemId).map(([type]) => type);
+  writeJsonProperty(world, TECHNIQUE_DP_PREFIX + itemId.replace(":", "/"), { item: itemId, deleted: true, types });
+  removeTechniqueBook(itemId, types);
 }
 
 /**
@@ -107,26 +143,18 @@ export function saveTechniqueSpec(itemId, raw) {
     scaleWithOnline: raw.scaleWithOnline instanceof Set ? Array.from(raw.scaleWithOnline) : (raw.scaleWithOnline ?? []),
   };
   const spec = validateTechnique(payload);
-  const existingByType = techniqueRegistry.get(spec.type);
-  const prevByItem = bookByItemId.get(itemId);
-  if (existingByType && prevByItem?.type !== spec.type) {
-    throw new Error(`功法编号 ${spec.type} 已被【${existingByType.name}】占用。`);
-  }
-  const stored = techniqueRegistry.register(spec.type, payload, { allowOverrideBuiltIn: true });
-  bookByItemId.set(itemId, stored);
+  assertTechniqueTypeAvailable(itemId, spec.type);
+  const reservedTypes = [...itemByTechniqueType].filter(([type, owner]) => owner === itemId && type !== spec.type)
+    .map(([type]) => type);
   writeJsonProperty(world, TECHNIQUE_DP_PREFIX + itemId.replace(":", "/"), {
+    ...spec,
     item: itemId,
-    type: stored.type,
-    name: stored.name,
-    tier: stored.tier,
-    duration: stored.duration,
-    manaCost: stored.manaCost,
-    minRealm: stored.minRealm,
-    attributes: stored.attributes,
-    baseDivisors: stored.baseDivisors,
-    scaleWithOnline: Array.from(stored.scaleWithOnline),
-    treasureBonus: stored.treasureBonus,
+    scaleWithOnline: Array.from(spec.scaleWithOnline),
+    reservedTypes,
   });
+  const stored = techniqueRegistry.register(spec.type, payload, { allowOverrideBuiltIn: true });
+  itemByTechniqueType.set(stored.type, itemId);
+  bookByItemId.set(itemId, stored);
   return stored;
 }
 
@@ -149,11 +177,13 @@ export function initTechniqueService() {
       try {
         const component = new ItemStack(itemType).getComponent(TECHNIQUE_COMPONENT);
         if (!component) continue;
-        const spec = techniqueRegistry.register(
-          /** @type {any} */ (component.customComponentParameters.params).type,
-          component.customComponentParameters.params,
-        );
+        const params = /** @type {any} */ (component.customComponentParameters.params);
+        const type = requireInt(params?.type, "type", 1);
+        assertTechniqueTypeAvailable(itemType.id, type);
+        const spec = techniqueRegistry.registerBuiltIn(type, params);
+        itemByTechniqueType.set(type, itemType.id);
         bookByItemId.set(itemType.id, spec);
+        defaultBooks.set(itemType.id, spec);
       } catch (error) {
         console.warn(`[Gold Technique] 物品 ${itemType.id} 功法加载失败: ${error}`);
       }
@@ -165,7 +195,17 @@ export function initTechniqueService() {
       const saved = readJsonProperty(world, key, null);
       if (!saved || typeof saved.item !== "string") continue;
       try {
+        if (saved.deleted === true) {
+          const types = saved.types.map((/** @type {unknown} */ type) => requireInt(type, "type", 1));
+          types.forEach((/** @type {number} */ type) => assertTechniqueTypeAvailable(saved.item, type));
+          removeTechniqueBook(saved.item, types);
+          continue;
+        }
+        const reservedTypes = (saved.reservedTypes ?? []).map((/** @type {unknown} */ type) => requireInt(type, "type", 1));
+        [saved.type, ...reservedTypes].forEach((/** @type {number} */ type) => assertTechniqueTypeAvailable(saved.item, type));
         const spec = techniqueRegistry.register(saved.type, saved, { allowOverrideBuiltIn: true });
+        for (const type of reservedTypes) itemByTechniqueType.set(type, saved.item);
+        itemByTechniqueType.set(spec.type, saved.item);
         bookByItemId.set(saved.item, spec);
       } catch (error) {
         console.warn(`[Gold Technique] 动态配置 ${key} 加载失败: ${error}`);

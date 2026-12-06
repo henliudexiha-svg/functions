@@ -6,7 +6,7 @@
 
 - 使用 Minecraft 基岩版 `1.21.130` 和稳定 SAPI `@minecraft/server` `2.4.0`。本包的脚本入口是 `scripts/main.js`，包版本是 `0.0.2`。这些脚本功能使用稳定接口，无需开启 Beta APIs。 [本包 manifest](../manifest.json) · [1.21.130 创作者更新说明](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.21.130?view=minecraft-bedrock-stable)
 - 把带有 `manifest.json`、`scripts/`、`functions/` 和 `items/` 的目录作为行为包安装，再在目标世界的「行为包」里激活它。专用服务器可以把包放在 `behavior_packs/`，并加载已启用该包的目标世界。 [基岩版专用服务器安装文档](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/getting-started?view=minecraft-bedrock-stable)
-- `manifest.json` 声明了配套资源包依赖，UUID 为 `5ba17fa2-8460-438d-ba46-82eb57aa010d`，版本为 `0.0.1`。安装时一起保留这份资源包。地图剧情还有坐标、NPC 和结构依赖，例如部分怪物掉落会执行 `structure load`。在空白世界可以测战斗，完整任务需要对应地图内容。 [包依赖](../manifest.json) · [怪物和掉落函数](../functions/gw.mcfunction)
+- `manifest.json` 声明了配套资源包依赖，UUID 为 `5ba17fa2-8460-438d-ba46-82eb57aa010d`，版本为 `0.0.1`。安装时一起保留这份资源包。地图剧情还依赖对应地图的坐标、NPC 和结构。在空白世界可用玩法定义编辑器配置测试怪物和掉落。 [包依赖](../manifest.json) · [编辑器命令](commands.md#玩法定义编辑器)
 
 ## 初始化新世界
 

@@ -1,13 +1,10 @@
 import {
-  CustomCommandParamType, EquipmentSlot, ItemTypes, PlayerPermissionLevel, system, world,
+  CustomCommandParamType, EquipmentSlot, PlayerPermissionLevel, system, world,
 } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { getArmor, getWeapon, saveArmorSpec, saveWeaponSpec, DISPLAY_SLOT, equippedWeapon } from "../backend/equipment-service.js";
 import { formatProgressView, getProfile, restoreProgressSnapshot, saveProfile, saveProgressSnapshot } from "../backend/player-state.js";
-import { getTechniqueByItem, saveTechniqueSpec } from "../backend/technique-service.js";
-import { ATTRIBUTE_SCHEMAS, EQUIPMENT_ATTRIBUTES } from "../data/attributes.js";
-import { SKILL_TEMPLATES } from "../data/equipment.js";
 import { CommandPermissionLevel, runPlayerCommand, runTargetCommand } from "./command-router.js";
+import { openDefinitionEditor } from "./definition-editor.js";
 import { runFormSession, showForm, showSchemaModal } from "./form-engine.js";
 import { HURT_STYLE_KEY } from "./hud-manager.js";
 import { MAIN_POLICY_KEY, showPolicyMenu } from "./unified-menu.js";
@@ -22,137 +19,6 @@ const ITEM_DATA = "gold:usf_data";
 const ACTION_ENUM = "gold:bugshuju_action";
 const SEE_MODE_ENUM = "gold:bugsee_mode";
 const PLAYER_PARAM = { name: "player", type: CustomCommandParamType.PlayerSelector };
-
-const WEAPON_MODES = /** @type {const} */ ([
-  ["近战", "melee"],
-  ["远程投射", "projectile"],
-  ...Object.keys(SKILL_TEMPLATES).map((id) => [`技能: ${id}`, id]),
-]);
-
-/** 模板化武器/防具编辑器（直接读写 DynamicProperty 唯一真值） */
-/** @param {import("@minecraft/server").Player} player @param {boolean} isArmor */
-async function openEquipmentEditor(player, isArmor) {
-  const initial = !isArmor && player.selectedSlotIndex === DISPLAY_SLOT
-    ? equippedWeapon(player).item
-    : player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex);
-
-  const pick = await showSchemaModal(player, isArmor ? "防具编辑器" : "武器编辑器", [
-    { key: "item", type: "text", label: "已加载的物品 ID", placeholder: "如 minecraft:stick", defaultValue: initial?.typeId ?? "", required: true },
-  ], "下一步");
-  if (!pick) return;
-
-  const itemId = ItemTypes.get(pick.item)?.id;
-  if (!itemId) throw new Error("请输入世界里已加载的物品 ID。");
-
-  const existing = isArmor ? getArmor(itemId) : getWeapon(itemId);
-  let baseDef = existing ? { ...existing } : undefined;
-
-  if (!baseDef) {
-    /** @type {import("./form-engine.js").FormFieldSchema[]} */
-    const defFields = [
-      { key: "name", type: "text", label: "名称", defaultValue: itemId, required: true },
-      { key: "type", type: "int", label: "类型编号", placeholder: "如 1001", min: 1, required: true },
-    ];
-    if (!isArmor) {
-      defFields.push(
-        { key: "modeIdx", type: "dropdown", label: "攻击方式", options: WEAPON_MODES.map(([label]) => label), defaultValue: 0 },
-        { key: "display", type: "text", label: "展示品 ID（留空默认）" },
-        { key: "cooldown", type: "int", label: "攻击冷却（tick，留空默认）", min: 0 },
-        { key: "projectile", type: "text", label: "投射物实体 ID（远程投射必填）" },
-      );
-    }
-    const created = await showSchemaModal(player, isArmor ? "登记新防具" : "登记新武器", defFields, "下一步");
-    if (!created) return;
-    if (isArmor) {
-      baseDef = { item: itemId, name: created.name, type: created.type, stats: {} };
-    } else {
-      const mode = WEAPON_MODES[created.modeIdx]?.[1];
-      baseDef = {
-        item: itemId,
-        name: created.name,
-        type: created.type,
-        display: created.display || undefined,
-        cooldown: created.cooldown,
-        projectile: mode === "projectile" ? created.projectile : undefined,
-        skill: mode !== "melee" && mode !== "projectile" ? mode : undefined,
-        stats: {},
-      };
-    }
-  }
-
-  // 由 ATTRIBUTE_SCHEMAS 自动生成属性编辑字段
-  const statFields = EQUIPMENT_ATTRIBUTES.map((attr) => ({
-    key: attr.id,
-    type: /** @type {"int"} */ ("int"),
-    label: `${attr.label}（${attr.legacyKey}）`,
-    placeholder: "留空保持，填 0 清零",
-    defaultValue: baseDef.stats?.[attr.id] ?? "",
-  }));
-
-  const submitted = await showSchemaModal(player, `${baseDef.name} 属性配置`, statFields, "保存");
-  if (!submitted) return;
-  if (player.playerPermissionLevel !== PlayerPermissionLevel.Operator) throw new Error("只有管理员可以保存装备。");
-
-  /** @type {Record<string, number>} */
-  const nextStats = { ...(baseDef.stats ?? {}) };
-  for (const attr of EQUIPMENT_ATTRIBUTES) {
-    if (submitted[attr.id] !== undefined) nextStats[attr.id] = submitted[attr.id];
-  }
-
-  const finalSpec = { ...baseDef, stats: nextStats };
-  const saved = isArmor ? saveArmorSpec(finalSpec) : saveWeaponSpec(finalSpec);
-  player.sendMessage(`§a[装备] 已保存 ${saved.name}（${saved.item}）。`);
-}
-
-/** 模板化功法编辑器（/gold:buggf，与 bugwq/bugfj 交互风格一致） */
-/** @param {import("@minecraft/server").Player} player */
-async function openTechniqueEditor(player) {
-  const held = player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex);
-  const pick = await showSchemaModal(player, "功法编辑器", [
-    { key: "item", type: "text", label: "已加载的物品 ID", placeholder: "如 gf:lq_1 或 minecraft:book", defaultValue: held?.typeId ?? "", required: true },
-  ], "下一步");
-  if (!pick) return;
-
-  const itemId = ItemTypes.get(pick.item)?.id;
-  if (!itemId) throw new Error("请输入世界里已加载的物品 ID。");
-
-  const existing = getTechniqueByItem(itemId);
-  const meta = await showSchemaModal(player, existing ? `编辑功法：${existing.name}` : "登记新功法", [
-    { key: "name", type: "text", label: "功法名称", placeholder: "如 九霄御雷诀", defaultValue: existing?.name ?? "", required: true },
-    { key: "type", type: "int", label: "功法编号（正整数）", placeholder: "避开已有编号，如 201", defaultValue: existing?.type ?? "", min: 1, required: true },
-    { key: "tier", type: "text", label: "品阶标签", placeholder: "如 §2练气 / §7筑基 / §e金丹", defaultValue: existing?.tier ?? "§2练气", required: true },
-    { key: "minRealm", type: "int", label: "最低境界等级", placeholder: "1=练气 5=筑基 9=金丹", defaultValue: existing?.minRealm ?? 1, min: 1, required: true },
-    { key: "duration", type: "int", label: "领悟所需时间（秒）", placeholder: "如 600", defaultValue: existing?.duration ?? 600, min: 1, required: true },
-    { key: "manaCost", type: "int", label: "领悟每秒消耗灵力", placeholder: "如 3", defaultValue: existing?.manaCost ?? 3, min: 0, required: true },
-  ], "下一步");
-  if (!meta) return;
-
-  const attrFields = ATTRIBUTE_SCHEMAS.map((attr) => ({
-    key: attr.id,
-    type: /** @type {"int"} */ ("int"),
-    label: `${attr.label}（${attr.legacyKey}）`,
-    placeholder: "留空保持，填 0 清零",
-    defaultValue: existing?.attributes?.[attr.id] ?? "",
-  }));
-  const submitted = await showSchemaModal(player, `${meta.name} 属性加成`, attrFields, "保存");
-  if (!submitted) return;
-  if (player.playerPermissionLevel !== PlayerPermissionLevel.Operator) throw new Error("只有管理员可以保存功法。");
-
-  /** @type {Record<string, number>} */
-  const nextAttrs = { ...(existing?.attributes ?? {}) };
-  for (const attr of ATTRIBUTE_SCHEMAS) {
-    if (submitted[attr.id] !== undefined) nextAttrs[attr.id] = submitted[attr.id];
-  }
-
-  const saved = saveTechniqueSpec(itemId, {
-    ...meta,
-    attributes: nextAttrs,
-    baseDivisors: existing?.baseDivisors ?? {},
-    scaleWithOnline: existing?.scaleWithOnline ?? [],
-    treasureBonus: existing?.treasureBonus,
-  });
-  player.sendMessage(`§a[功法] 已保存【${saved.name}】（编号 ${saved.type}，物品 ${itemId}）。`);
-}
 
 /** @param {string} text */
 function parseCommandList(text) {
@@ -318,20 +184,18 @@ export function initEditorsAndCommands() {
     customCommandRegistry.registerEnum(ACTION_ENUM, ["save", "load"]);
     customCommandRegistry.registerEnum(SEE_MODE_ENUM, ["cur", "hold"]);
 
-    customCommandRegistry.registerCommand({
-      name: "gold:bugwq", description: "打开武器编辑器",
-      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
-    }, (origin) => runPlayerCommand(origin, "装备", true, (p) => openEquipmentEditor(p, false)));
-
-    customCommandRegistry.registerCommand({
-      name: "gold:bugfj", description: "打开防具编辑器",
-      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
-    }, (origin) => runPlayerCommand(origin, "装备", true, (p) => openEquipmentEditor(p, true)));
-
-    customCommandRegistry.registerCommand({
-      name: "gold:buggf", description: "打开功法编辑器",
-      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
-    }, (origin) => runPlayerCommand(origin, "功法", true, openTechniqueEditor));
+    const definitionCommands = /** @type {const} */ ([
+      ["gold:editor", "打开玩法定义编辑器", undefined],
+      ["gold:buggf", "打开功法编辑器", "technique"],
+      ["gold:bugwq", "打开武器编辑器", "weapon"],
+      ["gold:bugfj", "打开防具编辑器", "armor"],
+      ["gold:buggw", "打开怪物编辑器", "mob"],
+    ]);
+    for (const [name, description, category] of definitionCommands) {
+      customCommandRegistry.registerCommand({
+        name, description, permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
+      }, (origin) => runPlayerCommand(origin, "玩法编辑", true, (player) => openDefinitionEditor(player, category)));
+    }
 
     customCommandRegistry.registerCommand({
       name: "gold:menuedit", description: "编辑扩展主菜单",

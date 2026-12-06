@@ -1,6 +1,5 @@
 import { GameMode, system, world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
-import { readMirrorScore } from "../core/storage.js";
 import { BOW, FISHING_ROD, SKILL_TEMPLATES, TRIDENT } from "../data/equipment.js";
 import { getRealm } from "../data/realms.js";
 import { formatTreasureLabel } from "../data/treasures.js";
@@ -11,6 +10,7 @@ import {
   equippedWeapon, isHoldingDisplay, isRangedDisplay, matchesRangedDisplay,
   nativeRangedWeapon, syncRangedDisplayState, TRIAL_ITEM, wasMeleeDisplayBroken,
 } from "./equipment-service.js";
+import { readMobStat } from "./mob-service.js";
 import { getComputedStats, getProfile, saveProfile } from "./player-state.js";
 import { formatTechniqueLabel } from "./technique-service.js";
 
@@ -61,19 +61,17 @@ function isNativeSpear(typeId) {
   return typeId.startsWith("minecraft:") && typeId.endsWith("_spear");
 }
 
-/** 读取实体当前自定义血量（玩家读档案，怪物读 DP 兼容旧计分板）。 */
+/** 读取实体当前自定义血量（玩家读档案，已登记怪物读实时动态属性）。 */
 /** @param {Entity} entity */
 export function getEntityHp(entity) {
   if (isPlayer(entity)) return getProfile(entity).hp;
-  const dp = entity.getDynamicProperty(MOB_HP_KEY);
-  return typeof dp === "number" ? dp : (readMirrorScore(entity, "hp") ?? 0);
+  return readMobStat(entity, MOB_HP_KEY) ?? 0;
 }
 
 /** @param {Entity} entity */
 export function getEntityMaxHp(entity) {
   if (isPlayer(entity)) return getComputedStats(entity)?.final.maxHealth ?? getRealm(getProfile(entity).realm).stats.maxHealth ?? 200;
-  const dp = entity.getDynamicProperty(MOB_MAX_HP_KEY);
-  return typeof dp === "number" ? dp : (readMirrorScore(entity, "hp2") ?? getEntityHp(entity));
+  return readMobStat(entity, MOB_MAX_HP_KEY) ?? getEntityHp(entity);
 }
 
 /** @param {Entity} entity @param {number} value */
@@ -117,9 +115,8 @@ function canHit(attacker, target) {
 /** @param {Entity} attacker @param {WeaponSpec} [weapon] @returns {AttackStats} */
 function readAttackStats(attacker, weapon) {
   if (!isPlayer(attacker)) {
-    const dpAtk = attacker.getDynamicProperty(MOB_ATK_KEY);
     return {
-      attack: typeof dpAtk === "number" ? dpAtk : (readMirrorScore(attacker, "atk") ?? 0),
+      attack: readMobStat(attacker, MOB_ATK_KEY) ?? 0,
       accuracy: 0,
       criticalChance: 0,
       criticalDamage: 0,
@@ -144,9 +141,8 @@ function readAttackStats(attacker, weapon) {
 /** @param {Entity} target @returns {DefenseStats} */
 function readDefenseStats(target) {
   if (!isPlayer(target)) {
-    const dpDef = target.getDynamicProperty(MOB_DEF_KEY);
     return {
-      defense: typeof dpDef === "number" ? dpDef : (readMirrorScore(target, "fyfy") ?? readMirrorScore(target, "fy") ?? 0),
+      defense: readMobStat(target, MOB_DEF_KEY) ?? 0,
       evasion: 0,
       shield: 0,
       mitigation: 0,

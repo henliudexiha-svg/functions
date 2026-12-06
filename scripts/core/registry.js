@@ -14,8 +14,8 @@ export class DataRegistry {
     this._validator = validator;
     /** @type {Map<K, V>} */
     this._items = new Map();
-    /** @type {Set<K>} */
-    this._builtIns = new Set();
+    /** @type {Map<K, V>} */
+    this._builtIns = new Map();
   }
 
   /**
@@ -26,7 +26,7 @@ export class DataRegistry {
    */
   registerBuiltIn(key, raw) {
     const value = Object.freeze(this._validator(raw));
-    this._builtIns.add(key);
+    this._builtIns.set(key, value);
     this._items.set(key, value);
     return value;
   }
@@ -60,6 +60,16 @@ export class DataRegistry {
   /** @param {K} key */
   isBuiltIn(key) {
     return this._builtIns.has(key);
+  }
+
+  /** @param {K} key */
+  getBuiltIn(key) {
+    return this._builtIns.get(key);
+  }
+
+  /** @param {K} key */
+  delete(key) {
+    return this._items.delete(key);
   }
 
   /** @returns {V[]} */

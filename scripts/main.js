@@ -5,6 +5,7 @@ import {
   isEntityAlive, protectNativeHealth, stepRayShots,
 } from "./backend/combat-service.js";
 import { initConsumableService } from "./backend/consumable-service.js";
+import { initDefinitionService } from "./backend/definition-service.js";
 import {
   cancelTrial, isInTrial, tickPlayerSecond, tickTrialCursor, tickTrialSecond,
 } from "./backend/cultivation-service.js";
@@ -36,6 +37,7 @@ initConsumableService();
 initCombatService();
 initWorldService();
 initBridgeService();
+initDefinitionService();
 
 // 2. 装配前端表现层与统一表单交互
 initFeedbackRenderer();

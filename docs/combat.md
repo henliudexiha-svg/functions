@@ -6,7 +6,7 @@
 
 近战由 `world.afterEvents.entityHitEntity` 触发。事件提供 `damagingEntity` 和 `hitEntity`，每条事件对应一名直接目标。玩家需要选中热栏第一格的展示品，并满足冷却结束、未缴械和未渡劫等条件。当前近战用下落状态或 `critical_hit` 标签识别跳劈。 [近战事件入口](../scripts/main.js) · [官方近战事件说明](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entityhitentityafterevent?view=minecraft-bedrock-stable)
 
-修仙战斗扣计分板 `hp`。参与者要有正数 `hp`，且原版实体仍存活。带 `wy` 标签的目标不受该结算，玩家间战斗也受世界 PvP 规则限制。脚本给受管理的玩家和怪物施加高等级抗性，保护原版血条。地图怪物的掉落由 `gw` 在 `hp` 耗尽后处理。 [目标检测与扣血](../scripts/main.js) · [怪物掉落](../functions/gw.mcfunction)
+修仙战斗使用动态属性中的血量。参与者要有正数自定义血量，且原版实体仍存活。带 `wy` 标签的目标不受该结算，玩家间战斗也受世界 PvP 规则限制。脚本给受管理的玩家和怪物施加高等级抗性，保护原版血条。怪物的属性和击杀掉落由 `/gold:editor` 中按名字保存的定义决定。 [目标检测与扣血](../scripts/backend/combat-service.js) · [怪物掉落](../scripts/backend/mob-service.js)
 
 三叉戟放进背包武器位后，选中热栏第一格的锁定展示品，按攻击键可以近战刺击，长按使用键则可蓄力投掷。两种攻击共用 `wq17` 的装备属性。刺击按近战规则判定，冷却为 `6` 游戏刻。
 
@@ -53,18 +53,11 @@
 
 ## 游戏内检查
 
-在 [已初始化的测试世界](setup.md) 里放一只附近没有同类的尸壳。给它设置计分板血量和上限，再装备武器。
-
-```mcfunction
-/summon minecraft:husk ~ ~ ~4
-/scoreboard players set @e[type=minecraft:husk,r=8,c=1] hp 100
-/scoreboard players set @e[type=minecraft:husk,r=8,c=1] hp2 100
-/scoreboard players list @e[type=minecraft:husk,r=8,c=1]
-```
+在 [已初始化的测试世界](setup.md) 里放一只命名为「测试尸壳」的尸壳。对准它打开 `/gold:buggw` 登记，填入 `100` 最大生命和需要测试的攻击、防御、回血，再装备武器。可添加一条 `100%` 的固定数量掉落来检查击杀结算。
 
 - 选第一格攻击，观察伤害标题和目标 `hp`。有闪避时可以等冷却结束再打。换到其他格重复，确认没有计入修仙近战。 在生存模式下，用有耐久的剑或斧检查背包武器位的原件是否一同磨损。换下再装备，确认已消耗的耐久没有重置。
 - 把弓放进背包武器位，确认原件仍在、第一格的展示品不可移动。用第一格分别短拉和拉满，对比目标 `hp` 的变化。发射后立即切格也可以复核这发箭是否保留原来的倍率。也可用普通弓在其他格发射，复核自定义 `hp`。用弩检查装填后换下再放回是否仍有弹药，用三叉戟检查投出和回收前后的物品数量。
-- 两只怪都设置 `hp` 并放在前方，用灵力弯刀验证多目标。测试时可先用 `/scoreboard players set @s ll2 30` 提高灵力上限，再用 `/scoreboard players set @s ll 30` 填充灵力。加一面墙可单独检查遮挡判定。
+- 放两只使用已保存怪物名字的生物在前方，用灵力弯刀验证多目标。在角色灵力充足时测试，加一面墙可单独检查遮挡判定。
 - 穿脱加血、防御或暴伤减免的防具，用 [属性面板](gameplay.md) 或 `/scoreboard players list @s` 对比分数。
 
 离线可用 Node.js 22 运行伤害公式测试。游戏内步骤用于验证实际事件和物品行为。

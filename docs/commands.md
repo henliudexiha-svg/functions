@@ -37,25 +37,36 @@
 
 进度以 JSON 字符串保存在世界存档的玩家动态属性里。背包、末影箱、装备和位置需要靠世界备份保留。恢复会用保存值覆盖快照记录的字段。 [保存和恢复实现](../scripts/commands.js)
 
-## 注册装备与调整数值
+## 玩法定义编辑器
 
 | 游戏内命令 | 用途 |
 |---|---|
-| `/gold:bugwq` | 管理员打开武器编辑器，注册物品或修改 11 项武器属性 |
-| `/gold:bugfj` | 管理员打开防具编辑器，注册可穿戴物品或修改 11 项防具属性 |
+| `/gold:editor` | 打开统一编辑器，选择功法、武器、防具或怪物 |
+| `/gold:buggf` | 直接打开功法列表 |
+| `/gold:bugwq` | 直接打开武器列表 |
+| `/gold:bugfj` | 直接打开防具列表 |
+| `/gold:buggw` | 直接打开怪物列表 |
 
-打开表单后，确认预填的物品 ID 或输入另一个已加载的 ID。填写并保存后，属性立即写入当前世界的装备计分板。 [表单用法](equipment.md#游戏内图形编辑)
+OP 从游戏聊天栏打开。每个列表都可以查看已有定义、修改、添加和删除。修改和删除记录保存在当前世界，重进地图后仍然生效。要恢复已删除的内置功法或装备，选择添加并输入原物品 ID，表单会带入默认配置。
 
-`/scriptevent` 和原版 `/scoreboard` 命令使用游戏的管理员权限。注册命令的 JSON 可填 11 项属性初值。调整现有装备时直接修改计分，不用重新注册。下面的 `demo:spirit_chestplate` 要替换成已加载的可穿戴物品 ID。 [脚本事件权限](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/scriptevent?view=minecraft-bedrock-stable) · [属性字段与选项](equipment.md)
+功法编号用于关联玩家进度，新建时填写。删除功法会让该定义停止生效，玩家原来的功法编号仍在档案中。用同一物品和编号重新添加可恢复关联。
+
+怪物列表读取当前世界已保存的定义。添加时需填写最大生命、攻击、防御和每秒回血。可以从准星读取名字，也可填写完整名称，包含颜色代码。属性在怪物下次初始化时生效，掉落表在下次修仙战斗击杀时生效。掉落页可填写物品 ID、概率和数量区间。各条目独立抽签，概率为 `0–100%`，数量为 `1–255`，最小值和最大值相同即为固定数量。
+
+`/scriptevent` 也可用 JSON 注册武器和防具。示例里的 `demo:spirit_chestplate` 要替换成已加载的防具 ID。 [脚本事件权限](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/scriptevent?view=minecraft-bedrock-stable)
 
 ```mcfunction
 /scriptevent gold:register_weapon {"item":"minecraft:stick","type":18,"name":"木灵剑","display":"minecraft:iron_sword","cooldown":8,"defaultAttack":35}
 /scriptevent gold:register_armor {"item":"demo:spirit_chestplate","type":20,"name":"灵甲","defaultDefense":18,"defaultHealth":80}
-/scoreboard players set wq18 wqatk 45
-/scoreboard players set fj20 wqfy 25
-/scoreboard players set fj20 wqmb 12
-/scoreboard players list wq18
-/scoreboard players list fj20
+```
+
+## 生成物品掉落物
+
+开启作弊后，只有 OP 玩家能在游戏聊天栏用 `/scriptevent gold:drop <物品ID> [数量]` 在自己脚边生成可拾取的掉落物。数量默认 `1`，范围为 `1–255`，超过单组容量时会拆组。原版物品可省略 `minecraft:`，自定义物品使用完整 ID。
+
+```mcfunction
+/scriptevent gold:drop minecraft:diamond 3
+/scriptevent gold:drop gw:sj_1
 ```
 
 ## 初始化与调试

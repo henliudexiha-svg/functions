@@ -41,6 +41,12 @@ export const ATTRIBUTE_BY_ID = new Map(ATTRIBUTE_SCHEMAS.map((a) => [a.id, a]));
 /** @type {Map<string, AttributeSchema>} */
 export const ATTRIBUTE_BY_LEGACY = new Map(ATTRIBUTE_SCHEMAS.map((a) => [a.legacyKey, a]));
 export const EQUIPMENT_ATTRIBUTES = Object.freeze(ATTRIBUTE_SCHEMAS.filter((a) => a.equipmentField));
+export const MOB_ATTRIBUTES = /** @type {const} */ ([
+  { key: "maxHealth", label: "最大生命", min: 1 },
+  { key: "attack", label: "攻击", min: 0 },
+  { key: "defense", label: "防御", min: 0 },
+  { key: "healthRegen", label: "每秒回血", min: 0 },
+]);
 
 /**
  * 将旧版简写属性对象（如 { hp2: 350, hx: 2 }）标准化为统一属性键对象。
