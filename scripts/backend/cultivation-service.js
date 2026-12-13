@@ -1,5 +1,6 @@
 import { world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
+import { readQuality } from "./item-quality.js";
 import { getRealm } from "../data/realms.js";
 import { formatTreasureLabel, TREASURE_BY_ID, TREASURE_BY_ITEM } from "../data/treasures.js";
 import { getComputedStats, getProfile, saveProfile } from "./player-state.js";
@@ -144,7 +145,7 @@ export function tickPlayerSecond(player) {
   }
 
   // 奇物常驻药水效果
-  const treasure = TREASURE_BY_ID.get(profile.treasure);
+  const treasure = profile.treasureItem?.id === profile.treasure ? profile.treasureItem : TREASURE_BY_ID.get(profile.treasure);
   if (treasure?.effects) {
     for (const eff of treasure.effects) {
       player.addEffect(eff.type, 100, { amplifier: eff.amplifier, showParticles: false });
@@ -350,6 +351,13 @@ export function completeBreakthrough(player) {
         const found = stack && TREASURE_BY_ITEM.get(stack.typeId);
         if (!found) continue;
         profile.treasure = found.id;
+        try {
+          const custom = readQuality(stack)?.treasureItem;
+          profile.treasureItem = custom?.id === found.id ? custom : undefined;
+        } catch {
+          profile.treasureItem = undefined;
+          eventBus.emit("ui:notice", { player, text: "§e奇物属性记录无效，按基础奇物筑基。" });
+        }
         if (stack.amount <= 1) inv.setItem(i);
         else {
           stack.amount -= 1;

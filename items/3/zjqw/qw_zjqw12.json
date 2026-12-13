@@ -11,7 +11,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r§f§l[§aC§f] 筑基奇物—行云碑\n§r§f\n石碑无语云自行，春风化雨润无声。\n聚散由心身似幻，长空万里不留形。\n\n§7放在背包时：\n§9突破筑基期时可以\n+450    最大生命值\n+75    防御"
+        "value": "§r§b[C] §f行云碑§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r\n§r\n§r§f石碑无语云自行，春风化雨润无声。§r\n§r§f聚散由心身似幻，长空万里不留形。§r\n§r§f置于背包，突破筑基期时生效。§r\n§r\n§r§f§l生命上限: 450§r\n§r§f§l防御: 75§r"
       },
       "minecraft:icon": "netherite_upgrade_smithing_template",
       "minecraft:glint": true

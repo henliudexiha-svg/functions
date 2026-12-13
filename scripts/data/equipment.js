@@ -20,6 +20,9 @@
  *   item: string,
  *   type: number,
  *   name: string,
+ *   kind?: string,
+ *   rarity?: string,
+ *   description?: string[],
  *   cooldown: number,
  *   display: string,
  *   skill?: string,
@@ -33,6 +36,9 @@
  *   item: string,
  *   type?: number,
  *   name: string,
+ *   kind?: string,
+ *   rarity?: string,
+ *   description?: string[],
  *   stats: Record<string, number>,
  * }} ArmorSpec
  */
@@ -160,4 +166,17 @@ export function buildBuiltInArmors() {
   }
   list.push({ item: "minecraft:turtle_helmet", name: "海龟壳", stats: { defense: 0 } });
   return list;
+}
+
+// 首个不可堆叠品质样品。发布时从防具定义读取基础防御。
+export const QUALITY_ARMOR = { item: "minecraft:iron_chestplate", name: "铁胸甲", attribute: "defense" };
+
+// 未改名的内置防具使用中文名，保留管理员登记的自定义名称。
+const MATERIAL_NAMES = { leather: "皮革", chainmail: "锁链", copper: "铜", iron: "铁",
+  golden: "金", diamond: "钻石", netherite: "下界合金" };
+const PART_NAMES = { helmet: "头盔", chestplate: "胸甲", leggings: "护腿", boots: "靴子" };
+export function qualityItemName({ item, name }) {
+  if (item !== "minecraft:" + name) return name;
+  const [material, part] = name.split("_");
+  return MATERIAL_NAMES[material] && PART_NAMES[part] ? MATERIAL_NAMES[material] + PART_NAMES[part] : name;
 }

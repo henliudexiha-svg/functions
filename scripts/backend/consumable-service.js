@@ -1,6 +1,10 @@
 import { ItemStack, ItemTypes, system, world } from "@minecraft/server";
+import { registerConsumableQuality } from "./quality-definitions.js";
+import { readQuality } from "./item-quality.js";
 import { eventBus } from "../core/event-bus.js";
 import { DataRegistry } from "../core/registry.js";
+import { clampInt32 } from "../core/storage.js";
+import { defeatPlayer } from "./combat-service.js";
 import { BUILTIN_CONSUMABLES } from "../data/consumables.js";
 import { applyBuff, grantCultivation, isInTrial, requestBreakthrough } from "./cultivation-service.js";
 import { getComputedStats, getProfile, saveProfile } from "./player-state.js";
@@ -29,7 +33,8 @@ export function initConsumableService() {
         const comp = new ItemStack(itemType).getComponent(CONSUMABLE_COMPONENT);
         if (!comp) continue;
         const params = /** @type {any} */ (comp.customComponentParameters.params);
-        consumableRegistry.register(itemType.id, { ...params, item: itemType.id });
+        const spec = consumableRegistry.register(itemType.id, { ...params, item: itemType.id });
+        registerConsumableQuality(spec);
       } catch (error) {
         console.warn(`[Gold Consumable] 加载 ${itemType.id} 失败: ${error}`);
       }
@@ -37,8 +42,14 @@ export function initConsumableService() {
   });
 
   world.afterEvents.itemCompleteUse.subscribe(({ source: player, itemStack }) => {
-    const spec = consumableRegistry.get(itemStack.typeId);
+    let spec = consumableRegistry.get(itemStack.typeId);
     if (!spec || !player.isValid) return;
+    try {
+      const effect = readQuality(itemStack)?.effect;
+      if (effect) spec = { ...effect };
+    } catch {
+      eventBus.emit("ui:notice", { player, text: "§e品质记录无效，本次按基础药效结算。" });
+    }
     const profile = getProfile(player);
     if (profile.hp <= 0) return;
 
@@ -60,8 +71,13 @@ export function initConsumableService() {
 
     const stats = getComputedStats(player);
     if (spec.hp) {
-      const next = profile.hp + spec.hp;
+      const next = clampInt32(profile.hp + spec.hp);
       profile.hp = stats ? Math.min(stats.final.maxHealth, next) : next;
+      // 草药直接扣生命。保留实际扣血量给剧情保命判定，致命时不再发放后续药效。
+      if (profile.hp <= 0) {
+        defeatPlayer(player, "服用" + (spec.name || itemStack.typeId) + "后气血耗尽");
+        return;
+      }
     }
     if (spec.mana) {
       const next = Math.max(0, profile.mana + spec.mana);
@@ -78,7 +94,8 @@ export function initConsumableService() {
     if (spec.exp) grantCultivation(player, spec.exp);
     if (spec.expRange) {
       const [min, max] = spec.expRange;
-      grantCultivation(player, min + Math.floor(Math.random() * (max - min + 1)));
+      const base = min + Math.floor(Math.random() * (max - min + 1));
+      grantCultivation(player, Math.floor(base * (spec.expMultiplier ?? 1)));
     }
     if (spec.effects) {
       for (const eff of spec.effects) {

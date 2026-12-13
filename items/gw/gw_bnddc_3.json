@@ -9,9 +9,9 @@
       }
     },
     "components": {
-      "minecraft:icon": "fermented_spider_eye",
+      "minecraft:icon": "spider_eye_fermented",
       "minecraft:display_name": {
-        "value": "§r§f§l[§gE+§f] §7§l百年蠹蠹虫肉\n\n平平无奇，没什么特别的\n大玄国特有产物，可以入药"
+        "value": "§r§f[E+] §f百年蠹蠹虫肉§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 材料§r\n§r\n§r§f平平无奇，没什么特别的§r\n§r§f大玄国特有产物，可以入药§r"
       },
       "minecraft:max_stack_size": 64,
       "minecraft:allow_off_hand": false

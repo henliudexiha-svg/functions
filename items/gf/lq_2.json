@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§gE+§r] 玄黄清心咒\n\n§r祛除体内瘴气日积月累以改变体质\n\n§i限制境界:无\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以 ：\n+200  最大生命值\n+5    攻击\n+3    防御\n+1    回复速度"
+        "value": "§r§f[E+] §f玄黄清心咒§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f祛除体内瘴气日积月累以改变体质§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 600s§r\n§r§f§l所需灵力: 2§r\n§r§f§l生命上限: 200§r\n§r§f§l攻击: 5§r\n§r§f§l防御: 3§r\n§r§f§l回血: 1§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "E+",
+        "description": ["祛除体内瘴气日积月累以改变体质"],
         "type": 2,
         "name": "玄黄清心咒",
         "tier": "§2练气",

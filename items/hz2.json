@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§l[§3S§4S§aS§f] 还真"
+        "value": "§r§c[SSS] §f还真§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 凭证§r"
       },
       "minecraft:icon": "nether_star",
       "minecraft:glint": true,

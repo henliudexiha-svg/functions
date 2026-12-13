@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "你干嘛，哎呦"
+        "value": "§r§f你干嘛，哎呦§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 头盔§r"
       },
       "minecraft:wearable": {
         "slot": "slot.armor.head",

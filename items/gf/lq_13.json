@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§gD+§r] §l§a练气功法§r§l-爬山诀§r\n\n爬山享其成\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  900s\n§e所需灵力: x1\n\n§9学习此功法可以：\n§9+400  最大生命值\n§9+3    防御\n§9+3    回复速度"
+        "value": "§r§a[D+] §f爬山诀§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f爬山享其成§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 900s§r\n§r§f§l所需灵力: 1§r\n§r§f§l防御: 3§r\n§r§f§l生命上限: 400§r\n§r§f§l回血: 3§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "D+",
+        "description": ["爬山享其成"],
         "type": 13,
         "name": "爬山诀",
         "tier": "§2练气",

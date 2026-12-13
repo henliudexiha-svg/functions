@@ -25,7 +25,9 @@ import { getRealm } from "../data/realms.js";
  *   gold: number,
  *   days: number,
  *   treasure: number,
+ *   treasureItem?: Pick<import("../data/treasures.js").TreasureDefinition, "id" | "stats" | "effects">,
  *   technique: number,
+ *   techniqueItem?: Pick<import("./technique-service.js").TechniqueSpec, "type" | "duration" | "manaCost" | "attributes" | "baseDivisors">,
  *   techniqueRemaining: number,
  *   learningTechnique: boolean,
  *   disarmTicks: number,
@@ -33,9 +35,7 @@ import { getRealm } from "../data/realms.js";
  *   questCurrent: number,
  *   storyDone: number,
  *   storyTarget: number,
- *   alchemyLevel: number,
- *   alchemyExp: number,
- *   alchemyExpReq: number,
+ *   crafts?: Record<string, { level: number, exp: number, batchId: number }>,
  *   hudMode: HudMode,
  *   buffs: Partial<Record<BuffKind, TimedBuff>>,
  *   extraStats: Record<string, number>,
@@ -95,9 +95,6 @@ function createInitialProfile(player) {
     questCurrent: readMirrorScore(player, "rwa") ?? 0,
     storyDone: readMirrorScore(player, "jq") ?? 0,
     storyTarget: readMirrorScore(player, "jqa") ?? 0,
-    alchemyLevel: readMirrorScore(player, "ld") ?? 0,
-    alchemyExp: readMirrorScore(player, "ldjy") ?? 0,
-    alchemyExpReq: readMirrorScore(player, "ldjy2") ?? 100,
     hudMode: "personal",
     buffs: {},
     extraStats: {},
@@ -115,7 +112,8 @@ export function getProfile(player) {
   if (profile) return profile;
 
   const saved = readJsonProperty(player, PROFILE_KEY, null);
-  if (saved && typeof saved === "object" && saved.version === PROFILE_VERSION) {
+  const hasProfile = saved && typeof saved === "object" && saved.version === PROFILE_VERSION;
+  if (hasProfile) {
     profile = {
       ...createInitialProfile(player),
       ...saved,
@@ -127,8 +125,12 @@ export function getProfile(player) {
     };
   } else {
     profile = createInitialProfile(player);
-    writeJsonProperty(player, PROFILE_KEY, profile);
   }
+  // 正常死亡在复活前就已写回正数生命。只修复首次读档时遗留的异常值，
+  // 避免对旧存档追加死亡惩罚，也不干扰运行中的扣血与保命判定。
+  const stuck = !Number.isFinite(profile.hp) || profile.hp <= 0;
+  if (stuck) profile.hp = 1;
+  if (!hasProfile || stuck) writeJsonProperty(player, PROFILE_KEY, profile);
   cache.set(player.id, profile);
   return profile;
 }
@@ -262,7 +264,9 @@ export function saveProgressSnapshot(player) {
   /** @type {Record<string, number>} */
   const data = {};
   for (const [field] of SNAPSHOT_FIELDS) data[field] = Number(profile[field] ?? 0);
-  writeJsonProperty(player, SNAPSHOT_KEY, { version: PROFILE_VERSION, data });
+  writeJsonProperty(player, SNAPSHOT_KEY, { version: PROFILE_VERSION, data: {
+    ...data, techniqueItem: profile.techniqueItem, treasureItem: profile.treasureItem,
+  } });
   return `已保存 ${player.name} 的玩家进度快照。`;
 }
 
@@ -272,7 +276,7 @@ export function readProgressSnapshot(player) {
   if (!snap || snap.version !== PROFILE_VERSION || !snap.data) {
     throw new Error("该玩家没有已保存的快照。");
   }
-  return /** @type {Record<string, number>} */ (snap.data);
+  return /** @type {Partial<PlayerProfile>} */ (snap.data);
 }
 
 /** @param {import("@minecraft/server").Player} player */
@@ -284,6 +288,8 @@ export function restoreProgressSnapshot(player) {
       profile[field] = data[field];
     }
   }
+  profile.techniqueItem = data.techniqueItem;
+  profile.treasureItem = data.treasureItem;
   profile.learningTechnique = false;
   profile.techniqueRemaining = 0;
   saveProfile(player, profile);

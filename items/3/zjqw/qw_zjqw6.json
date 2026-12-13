@@ -11,7 +11,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r§f§l[§aC§f] 筑基奇物—烬海遗骨\n§r§f\n劫火焚潮海亦枯，余灰深处葬仙骨。\n千年不灭幽蓝焰，一寸残骸照夜途。\n\n§7放在背包时：\n§9突破筑基期时可以\n+400    最大生命值\n+40    真实伤害\n+15%    暴击\n§4-25    防御"
+        "value": "§r§b[C] §f烬海遗骨§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r\n§r\n§r§f劫火焚潮海亦枯，余灰深处葬仙骨。§r\n§r§f千年不灭幽蓝焰，一寸残骸照夜途。§r\n§r§f置于背包，突破筑基期时生效。§r\n§r\n§r§f§l生命上限: 400§r\n§r§f§l真伤: 40§r\n§r§f§l暴击: 15%§r\n§r§f§l防御: §c§l-25§f§l§r"
       },
       "minecraft:icon": "bone",
       "minecraft:glint": true

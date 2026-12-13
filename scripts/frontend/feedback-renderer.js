@@ -1,3 +1,5 @@
+import { initCraftBook } from "./crafting-book.js";
+import { initCraftingView } from "./crafting-view.js";
 import { eventBus } from "../core/event-bus.js";
 import { renderTemplate } from "../core/template.js";
 import { pushHurtBar, pushTransientHint } from "./hud-manager.js";
@@ -21,6 +23,8 @@ const TRIAL_GRADE_MESSAGES = Object.freeze({
 
 /** 注册所有前端事件订阅 */
 export function initFeedbackRenderer() {
+  initCraftingView(pushTransientHint);
+  initCraftBook();
   eventBus.on("ui:notice", ({ player, text }) => {
     if (player?.isValid) player.sendMessage(text);
   });

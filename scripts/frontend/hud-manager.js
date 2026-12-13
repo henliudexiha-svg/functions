@@ -1,3 +1,4 @@
+import { craftHud } from "./crafting-view.js";
 import { world } from "@minecraft/server";
 import { getTrialState } from "../backend/cultivation-service.js";
 import { getComputedStats, getProfile } from "../backend/player-state.js";
@@ -13,9 +14,10 @@ import { formatTreasureLabel } from "../data/treasures.js";
  * 优先级（由高到低）：
  * 1. 临时提示（灵力/弹药不足）
  * 2. 雷劫试炼判定条
- * 3. USF 打怪血条（短暂覆盖，仅在 hudMode === "none" 时展示）
- * 4. 功法领悟进度（当 hudMode === "none" 且正在领悟）
- * 5. 玩家所选面板（personal / combat / status）
+ * 3. 合成站位
+ * 4. USF 打怪血条（短暂覆盖，仅在 hudMode === "none" 时展示）
+ * 5. 功法领悟进度（当 hudMode === "none" 且正在领悟）
+ * 6. 玩家所选面板（personal / combat / status）
  */
 
 export const HURT_STYLE_KEY = "gold:usf_hurt_style";
@@ -143,10 +145,15 @@ export function renderPlayerHud(player, peers) {
   }
 
   const profile = getProfile(player);
+  const crafting = craftHud(player.id);
+  if (crafting) {
+    player.onScreenDisplay.setActionBar(crafting);
+    return;
+  }
   const stats = getComputedStats(player);
   if (!stats) return;
 
-  const tech = getTechnique(profile.technique);
+  const tech = getTechnique(profile.technique, profile.techniqueItem);
   const techLabel = formatTechniqueLabel(profile.technique);
   const techniqueLine = tech ? `§4▪ ${tech.tier}功法 §r${techLabel}` : "";
 

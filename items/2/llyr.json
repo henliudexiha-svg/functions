@@ -9,6 +9,7 @@
       }
     },
     "components": {
+      "minecraft:display_name": { "value": "§r§f[E+] §f琉璃鱼肉§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 食材§r\n§r\n§r§f§l生命: 100§r" },
       "minecraft:icon": "fish",
       "minecraft:hand_equipped": true,
       "minecraft:max_stack_size": 64,

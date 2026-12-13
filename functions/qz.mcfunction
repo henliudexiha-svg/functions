@@ -63,10 +63,6 @@ scoreboard objectives add tdqw4 dummy
 scoreboard objectives add zq dummy
 scoreboard objectives add yj dummy
 scoreboard objectives add yja dummy
-scoreboard objectives add ld dummy
-scoreboard objectives add ldll dummy
-scoreboard objectives add ldjy dummy
-scoreboard objectives add ldjy2 dummy
 scoreboard objectives add gf dummy
 scoreboard objectives add gftime dummy
 # 功法同修人数：gfrs 同时作为功法属性的除数，最低为 1。

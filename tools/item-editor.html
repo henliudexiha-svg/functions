@@ -397,11 +397,11 @@ label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color:
         <div id="colorPalette" class="palette" title="点击插入颜色/样式代码到当前输入框"></div>
         <label>
           <span>展示名称（首行）</span>
-          <input id="displayTitle" type="text" placeholder="§r[§aC§r] 九霄御雷诀§r" />
+          <input id="displayTitle" type="text" placeholder="§r§b[C] §f九霄御雷诀§r" />
         </label>
         <label>
           <span>多行说明（Lore，每行自动拼接为 \n）</span>
-          <textarea id="displayLore" rows="5" placeholder="引九天雷霆淬炼肉身&#10;&#10;§e修行时间: 600s"></textarea>
+          <textarea id="displayLore" rows="5" placeholder="品质: 普通&#10;类型: 筑基功法&#10;&#10;引九天雷霆淬炼肉身"></textarea>
         </label>
       </div>
 
@@ -741,6 +741,17 @@ function readStatsMap() {
   return map;
 }
 
+// 首两行给品质和类型，第三段为介绍。刷新属性时保留这三部分。
+function cardDetails(lore) {
+  const clean = s => s.replace(/§./g, "").trim();
+  const [header, description = "", stats] = lore.split(/\n(?:§r)?\n/);
+  const [quality = "", kind = ""] = header.split("\n").map(clean);
+  if (!quality.startsWith("品质: ") || !kind.startsWith("类型: ")) return {};
+  const prose = description.split("\n").map(clean).filter(Boolean);
+  return { quality: quality.slice(4), kind: kind.slice(4),
+    description: prose[0]?.includes(": ") && !stats ? [] : prose };
+}
+
 function buildItemJson() {
   const id = $("itemId").value.trim() || ((currentKind === "technique" ? "gf" : "gold") + ":custom_item");
   const group = $("menuGroup").value.trim() || "minecraft:itemGroup.name.bed";
@@ -748,6 +759,8 @@ function buildItemJson() {
   const icon = $("iconName").value.trim() || "book_normal";
   const title = $("displayTitle").value;
   const lore = $("displayLore").value;
+  const { kind, description } = cardDetails(lore);
+  const rarity = title.replace(/§./g, "").match(/^\[([A-Z]+[+?−-]*)\]/)?.[1];
   const displayValue = lore ? (title + "\n" + lore) : title;
   const stats = readStatsMap();
 
@@ -768,7 +781,7 @@ function buildItemJson() {
   if (currentKind === "technique") {
     const prevTech = preserveBase ? (loadedBaseJson["minecraft:item"]?.components?.["gold:technique"] || {}) : {};
     const tech = {
-      ...prevTech,
+      ...prevTech, rarity, description,
       type: Number($("techType").value) || 201,
       name: $("techName").value.trim() || "未命名功法",
       tier: $("techTier").value.trim() || "§2练气",
@@ -788,6 +801,7 @@ function buildItemJson() {
   } else if (currentKind === "weapon") {
     const mode = $("weaponMode").value;
     const weapon = {
+      kind, rarity, description,
       type: Number($("weaponType").value) || 1001,
       name: $("weaponName").value.trim() || "未命名武器",
       cooldown: mode === "projectile" ? 0 : (Number($("weaponCooldown").value) || 0),
@@ -807,6 +821,7 @@ function buildItemJson() {
     components["minecraft:max_stack_size"] = 1;
     components["minecraft:wearable"] = { slot, protection: stats.defense ?? 0 };
     components["gold:armor"] = {
+      kind, rarity, description,
       type: Number($("armorType").value) || 1001,
       name: $("armorName").value.trim() || "未命名防具",
       stats,
@@ -894,8 +909,8 @@ function applyKindDefaults(kind) {
     $("savePath").value = "gf/new_technique.json";
     $("iconName").value = "book_normal";
     $("menuGroup").value = "minecraft:itemGroup.name.bed";
-    $("displayTitle").value = "§r[§aC§r] 九霄御雷诀§r";
-    $("displayLore").value = "\n引九天雷霆淬炼肉身\n\n§e修行时间: 600s\n§e所需灵力: x5\n\n§9学习此功法可以：\n§9+80 攻击力\n§9+10% 暴击率";
+    $("displayTitle").value = "§r§b[C] §f九霄御雷诀§r";
+    $("displayLore").value = "§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基功法§r\n§r\n§r§f引九天雷霆淬炼肉身§r";
     $("techName").value = "九霄御雷诀";
     $("techType").value = "201";
     $("techTier").value = "§7筑基";
@@ -910,8 +925,8 @@ function applyKindDefaults(kind) {
     $("savePath").value = "weapons/qingfeng_sword.json";
     $("iconName").value = "diamond_sword";
     $("menuGroup").value = "minecraft:itemGroup.name.sword";
-    $("displayTitle").value = "§b§l青锋灵剑§r";
-    $("displayLore").value = "\n§7剑气纵横三千里\n\n§6+45 攻击力\n§e+8% 暴击率";
+    $("displayTitle").value = "§r§6青锋灵剑§r";
+    $("displayLore").value = "§r§f§l品质: §6§l传说§r\n§r§f§l类型: 剑§r\n§r\n§r§f剑气纵横三千里§r";
     $("weaponName").value = "青锋灵剑";
     $("weaponType").value = "1001";
     $("weaponMode").value = "melee";
@@ -924,8 +939,8 @@ function applyKindDefaults(kind) {
     $("savePath").value = "armor/xuantie_robe.json";
     $("iconName").value = "iron_chestplate";
     $("menuGroup").value = "minecraft:itemGroup.name.chestplate";
-    $("displayTitle").value = "§7§l玄铁道袍§r";
-    $("displayLore").value = "\n§7以百炼玄铁织就\n\n§a+35 防御力\n§c+300 生命上限";
+    $("displayTitle").value = "§r§d玄铁道袍§r";
+    $("displayLore").value = "§r§f§l品质: §d§l史诗§r\n§r§f§l类型: 道袍§r\n§r\n§r§f以百炼玄铁织就§r";
     $("armorName").value = "玄铁道袍";
     $("armorType").value = "1001";
     $("armorSlot").value = "slot.armor.chest";
@@ -933,31 +948,29 @@ function applyKindDefaults(kind) {
     $("stat_defense").value = "35";
     $("stat_maxHealth").value = "300";
   }
+  autoGenerateLore();
 }
 
 function autoGenerateLore() {
   const stats = readStatsMap();
-  const lines = [""];
+  const card = cardDetails($("displayLore").value);
+  const tone = $("displayLore").value.match(/品质: (§[0-9a-f])/i)?.[1] ?? "§f";
+  const kind = card.kind || (currentKind === "technique" ? "功法" : currentKind === "weapon" ? "武器" : "防具");
+  const lines = ["§r§f§l品质: " + tone + "§l" + (card.quality || "普通") + "§r", "§r§f§l类型: " + kind + "§r"];
+  if (card.description?.length) lines.push("§r", ...card.description.map(line => "§r§f" + line + "§r"));
+  const rows = [];
   if (currentKind === "technique") {
-    lines.push("§e修行时间: " + ($("techDuration").value || 600) + "s");
-    lines.push("§e所需灵力: x" + ($("techManaCost").value || 0));
-    lines.push("");
-    lines.push("§9学习此功法可以：");
-    for (const attr of ATTRIBUTES) {
-      if (stats[attr.id] !== undefined) {
-        const sign = stats[attr.id] >= 0 ? "+" : "";
-        lines.push("§9" + sign + stats[attr.id] + "  " + attr.label);
-      }
-    }
-  } else {
-    lines.push(currentKind === "weapon" ? "§6武器属性：" : "§a防具属性：");
-    for (const attr of ATTRIBUTES) {
-      if (stats[attr.id] !== undefined) {
-        const sign = stats[attr.id] >= 0 ? "+" : "";
-        lines.push("§f" + sign + stats[attr.id] + " " + attr.label);
-      }
-    }
+    rows.push("最低境界: " + $("techMinRealm").selectedOptions[0].textContent.replace(/^\d+ - /, ""),
+      "修行时间: " + ($("techDuration").value || 600) + "s", "所需灵力: " + ($("techManaCost").value || 0));
   }
+  const labels = { attack:"攻击", defense:"防御", criticalChance:"暴击", criticalDamage:"暴伤", lifeSteal:"吸血", criticalResistance:"免暴" };
+  for (const attr of ATTRIBUTES) {
+    const value = stats[attr.id];
+    if (value === undefined) continue;
+    const label = labels[attr.id] || attr.label.replace("(%)", "");
+    rows.push(label + ": " + (value < 0 ? "§c§l" : "") + value + (attr.label.endsWith("(%)") ? "%" : ""));
+  }
+  if (rows.length) lines.push("§r", ...rows.map(row => "§r" + tone + "§l" + row + "§r"));
   $("displayLore").value = lines.join("\n");
   updatePreview();
 }

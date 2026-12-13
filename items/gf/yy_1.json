@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r§f§l[§3B+§f] §e元婴功法-§7千机玉寰金章§f\n\n感应万物气机，炼化共鸣天地\n避锋芒取生机，蕴己杀机\n采万气掩身，合道化天机\n\n§r§7限制境界：练气期以上\n\n\n\n§e修行时间:  500s\n§e所需灵力: x2\n\n§9学习此功法可以 ：\n§4-100 幸运\n§9+100 幸运"
+        "value": "§r§9[B+] §f千机玉寰金章§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 元婴功法§r\n§r\n§r§f感应万物气机，炼化共鸣天地§r\n§r§f避锋芒取生机，蕴己杀机§r\n§r§f采万气掩身，合道化天机§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 500s§r\n§r§f§l所需灵力: 2§r"
       },
       "minecraft:icon": "paper"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "B+",
+        "description": ["感应万物气机，炼化共鸣天地", "避锋芒取生机，蕴己杀机", "采万气掩身，合道化天机"],
         "type": 301,
         "name": "千机玉寰金章",
         "tier": "§e元婴",

@@ -11,7 +11,7 @@
     },
     "components": { 
          "minecraft:display_name": {
-        "value": "奇物4"
+        "value": "§r§f奇物4§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r"
       },
       "minecraft:icon": "ender_pearl",
       "minecraft:glint": true

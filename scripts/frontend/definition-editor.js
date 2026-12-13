@@ -2,7 +2,7 @@ import { ItemTypes } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { eventBus } from "../core/event-bus.js";
 import {
-  ATTRIBUTE_BY_ID, ATTRIBUTE_BY_LEGACY, ATTRIBUTE_SCHEMAS, EQUIPMENT_ATTRIBUTES,
+  ATTRIBUTE_BY_ID, ATTRIBUTE_BY_LEGACY, ATTRIBUTE_SCHEMAS,
   MOB_ATTRIBUTES, MOB_COMBAT_ATTRIBUTES,
 } from "../data/attributes.js";
 import { FISHING_ROD, SKILL_TEMPLATES } from "../data/equipment.js";
@@ -81,6 +81,8 @@ async function editEquipment(player, item, isArmor) {
   const fields = [
     { key: "name", type: "text", label: "名称", defaultValue: base?.name, required: true },
     intField("type", "类型编号", 1, base?.type, !isArmor),
+    { key: "kind", type: "text", label: "显示类型（留空自动识别）", defaultValue: base?.kind },
+    { key: "description", type: "text", label: "物品介绍（用 | 换行）", defaultValue: base?.description?.join("|") },
   ];
   if (!isArmor) {
     const mode = weapon?.skill ?? (weapon?.projectile ? "projectile" : "melee");
@@ -94,10 +96,11 @@ async function editEquipment(player, item, isArmor) {
   }
   const fieldsValue = await showSchemaModal(player, `${title} · ${item}`, fields, "下一步");
   if (!fieldsValue) return;
-  const stats = await editStats(player, `${fieldsValue.name} · 属性`, EQUIPMENT_ATTRIBUTES, base?.stats ?? {});
+  const stats = await editStats(player, `${fieldsValue.name} · 属性`, ATTRIBUTE_SCHEMAS, base?.stats ?? {});
   if (!stats) return;
   /** @type {Record<string, unknown>} */
-  let value = { name: fieldsValue.name, type: fieldsValue.type, stats };
+  let value = { name: fieldsValue.name, type: fieldsValue.type, stats,
+    kind: fieldsValue.kind, rarity: base?.rarity, description: (fieldsValue.description ?? "").split("|") };
   if (!isArmor) {
     const mode = WEAPON_MODES[fieldsValue.mode]?.[1];
     const projectile = mode === "projectile" ? fieldsValue.projectile : undefined;
@@ -160,7 +163,7 @@ async function editTechnique(player, item) {
   const attributes = await editStats(player, `${meta.name} · 属性加成`, ATTRIBUTE_SCHEMAS, base?.attributes ?? {});
   if (!attributes) return;
   const value = {
-    ...spec,
+    ...spec, rarity: base?.rarity, description: base?.description,
     type: base?.type ?? spec.type,
     attributes,
     baseDivisors,

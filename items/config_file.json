@@ -8,7 +8,7 @@
       "minecraft:max_stack_size": 1,
       "minecraft:allow_off_hand": true,
       "minecraft:display_name": {
-        "value": "策略文件"
+        "value": "§r§f策略文件§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 配置文件§r"
       },
       "minecraft:icon": "paper",
       "minecraft:glint": true

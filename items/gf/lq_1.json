@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r§l[§gD++§f] §l§a练气功法-§9小衍水决\n\n§r§f凝水化气,润脉通经,周天循环,\n筑基之始。\n\n§7限制境界:练气期以上\n\n§e修行时间:  500s\n§e所需灵力: x2\n\n§9学习此功法可以：\n+50  最大灵力值\n+3   回灵速度"
+        "value": "§r§a[D++] §f小衍水决§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f凝水化气,润脉通经,周天循环,§r\n§r§f筑基之始。§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 600s§r\n§r§f§l所需灵力: 2§r\n§r§f§l灵力上限: 50§r\n§r§f§l回灵: 3§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "D++",
+        "description": ["凝水化气,润脉通经,周天循环,", "筑基之始。"],
         "type": 1,
         "name": "小衍水决",
         "tier": "§2练气",

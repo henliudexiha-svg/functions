@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§gD§r] §l§a练气功法§r§l-风息步§r\n\n引微风入体,化作风一般的刀刃\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+7   攻击\n§9+20   最大灵力值"
+        "value": "§r§a[D] §f风息步§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f引微风入体,化作风一般的刀刃§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 600s§r\n§r§f§l所需灵力: 2§r\n§r§f§l攻击: 7§r\n§r§f§l灵力上限: 20§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "D",
+        "description": ["引微风入体,化作风一般的刀刃"],
         "type": 14,
         "name": "风息步",
         "tier": "§2练气",

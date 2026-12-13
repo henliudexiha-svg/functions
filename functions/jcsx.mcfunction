@@ -20,7 +20,3 @@ execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard pl
 execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s jy2 100
 execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s jy 0
 execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s tdqw 0
-# 炼丹系统初始值：0 品炼丹师，经验 0，下一级需求 100。
-execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s ld 0
-execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s ldjy 0
-execute if entity @a[tag=!"新玩家"] as @a[tag=!"新玩家"] run scoreboard players set @s ldjy2 100

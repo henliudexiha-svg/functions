@@ -1,4 +1,5 @@
-import { world } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
+import { initCraftingService, tickCrafting } from "./backend/crafting-service.js";
 import { initBridgeService } from "./backend/bridge-service.js";
 import {
   applyHazardDamage, clearCombatSession, initCombatService,
@@ -38,6 +39,7 @@ initCombatService();
 initWorldService();
 initBridgeService();
 initDefinitionService();
+initCraftingService();
 
 // 2. 装配前端表现层与统一表单交互
 initFeedbackRenderer();
@@ -69,7 +71,8 @@ function syncPlayer(player, peerGroups, onlineCount) {
   const computed = computePlayerStats({
     realmLevel: profile.realm,
     treasureId: profile.treasure,
-    technique: getTechnique(profile.technique),
+    treasureItem: profile.treasureItem,
+    technique: getTechnique(profile.technique, profile.techniqueItem),
     learningTechnique: profile.learningTechnique,
     techniquePeers: Math.max(1, peers.length),
     onlineCount,
@@ -98,7 +101,9 @@ world.afterEvents.playerSpawn.subscribe(({ player }) => {
 // 4. 统一调度任务
 scheduler.every("combat_and_trial_tick", 1, () => {
   stepRayShots();
-  for (const player of world.getPlayers()) {
+  const players = world.getPlayers();
+  tickCrafting(players, system.currentTick);
+  for (const player of players) {
     if (!player.isValid) continue;
     tickTrialCursor(player);
     const profile = getProfile(player);

@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§2C+§r] §l§7筑基功法§r§l-沧海游龙功§r\n\n亦有沧海逝，就有沧海生。\n如有沧海生，自有游龙姿。\n\n§i限制境界：练气及以上\n\n\n\n§e修行时间:  888s\n§e所需灵力: x6\n\n§9学习此功法可以：§5§l---如果已沧海珠成就道基，则属性翻倍---§r\n§9+666 最大灵力值\n§9+30 回灵速度\n§9+30 攻击\n§9+5% 暴击率\n§9+50% 暴伤"
+        "value": "§r§b[C+] §f沧海游龙功§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基功法§r\n§r\n§r§f亦有沧海逝，就有沧海生。§r\n§r§f如有沧海生，自有游龙姿。§r\n§r§f以沧海珠筑基时，属性加成翻倍。§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 888s§r\n§r§f§l所需灵力: 6§r\n§r§f§l灵力上限: 666§r\n§r§f§l回灵: 30§r\n§r§f§l攻击: 30§r\n§r§f§l暴击: 5%§r\n§r§f§l暴伤: 50%§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "C+",
+        "description": ["亦有沧海逝，就有沧海生。", "如有沧海生，自有游龙姿。", "以沧海珠筑基时，属性加成翻倍。"],
         "type": 103,
         "name": "沧海游龙功",
         "tier": "§7筑基",

@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§2C§r] §l§7筑基功法§r§l-生死禅功(下卷)§r\n\n借助灵根从天地气息中剥离出死意，用以淬炼己身\n\n§i限制境界：筑基期及以上\n\n\n\n§e修行时间:  200s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§4-1000  最大生命值\n§4-10    回复速度\n§4-10    回灵速度"
+        "value": "§r§b[C] §f生死禅功(下卷)§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基功法§r\n§r\n§r§f借助灵根从天地气息中剥离出死意，用以淬炼己身§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 200s§r\n§r§f§l所需灵力: 2§r\n§r§f§l生命上限: §c§l-1000§f§l§r\n§r§f§l回血: §c§l-10§f§l§r\n§r§f§l回灵: §c§l-10§f§l§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "C",
+        "description": ["借助灵根从天地气息中剥离出死意，用以淬炼己身"],
         "type": 100,
         "name": "生死禅功(下卷)",
         "tier": "§7筑基",

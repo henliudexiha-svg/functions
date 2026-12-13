@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§gD+§r] 玄黄练心决§r\n\n碾碎杂念化作养料并时刻增强精神\n\n§i限制境界：练气期及以上\n\n\n§e修行时间:  800s\n§e所需灵力: x1\n\n§9学习此功法可以：\n+350  最大生命值\n+8   攻击\n+5    防御"
+        "value": "§r§a[D+] §f玄黄练心决§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f碾碎杂念化作养料并时刻增强精神§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 800s§r\n§r§f§l所需灵力: 1§r\n§r§f§l生命上限: 350§r\n§r§f§l攻击: 8§r\n§r§f§l防御: 5§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "D+",
+        "description": ["碾碎杂念化作养料并时刻增强精神"],
         "type": 3,
         "name": "玄黄练心决",
         "tier": "§2练气",
