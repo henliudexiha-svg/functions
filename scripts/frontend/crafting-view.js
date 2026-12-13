@@ -57,9 +57,14 @@ function effect(work, spec, tick, budget) {
   if (budget && budget.effects-- <= 0) return;
   const dimension = world.getDimension(work.dimension);
   if (!dimension.isChunkLoaded(work)) return;
+  let height = 1.05;
+  try {
+    const above = dimension.getBlock({ x: work.x, y: work.y + 1, z: work.z });
+    if (above?.typeId === "minecraft:respawn_anchor") height = 2.05;
+  } catch { /* 容器位于建造高度上限时，仍以容器顶面为准。 */ }
   const position = {
-    x: work.x + 0.5 + (spec.dx ?? 0), z: work.z + 0.5,
-    y: work.y + 1.05 + (spec.dy ?? 0) + (spec.rise ?? 0) * tick / (spec.interval ?? 1),
+    x: work.x + 0.5, z: work.z + 0.5,
+    y: work.y + height + (spec.dy ?? 0) + (spec.rise ?? 0) * tick / (spec.interval ?? 1),
   };
   try {
     dimension.spawnParticle(spec.particle, position);

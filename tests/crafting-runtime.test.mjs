@@ -62,13 +62,15 @@ class Stack extends Props {
 }
 const pos = (x, y = 1) => ({ dimension: "minecraft:overworld", x, y, z: 0 });
 const key = p => [p.x, p.y, p.z].join(",");
+const emitters = [];
 const blocks = new Map(), structures = new Map(), items = [], particles = [], sounds = [], commands = [];
 let loaded = true, reload, failSpawn = false;
 const dim = {
   id: pos(0).dimension, isChunkLoaded: p => p.x !== 0 || loaded,
   getBlock: p => blocks.get(key(p)) ?? { dimension: dim, isAir: true, getComponent() {} },
   spawnItem(s) { items.push(s); if (failSpawn) throw new Error("中断"); },
-  spawnParticle: id => particles.push(id), playSound: id => sounds.push(id),
+  spawnParticle(id, point) { particles.push(id); emitters.push(point); },
+  playSound(id, point) { sounds.push(id); emitters.push(point); },
 };
 function put(p, contents = [], typeId = "minecraft:dropper") {
   const slots = Array.from({ length: 9 }, (_, i) => contents[i]?.clone());
@@ -126,7 +128,7 @@ beforeEach(() => {
   hint = undefined;
   world.data.clear();
   structures.clear();
-  for (const list of [items, particles, sounds, commands, charges]) list.length = 0;
+  for (const list of [items, particles, sounds, commands, charges, emitters]) list.length = 0;
   loaded = true;
   failSpawn = false;
   for (const player of [a, b]) {
@@ -141,7 +143,7 @@ beforeEach(() => {
   output.slots[0] = new Stack("丹", 2);
   work.slots[0] = other.slots[0] = new Stack("草");
   blocks.set(key(pos(0, 2)), {
-    typeId: "minecraft:respawn_anchor",
+    typeId: "minecraft:respawn_anchor", location: pos(0, 2),
     permutation: { getState: () => charges.at(-1) ?? 0, withState: (name, n) => n },
     setPermutation: n => charges.push(n),
   });
@@ -639,7 +641,7 @@ test("动画管理点返回或关闭均回到合成主菜单，取消试播和�
   const steps = [
     "动画管理", "返回",
     "动画管理", null,
-    "动画管理", "当前位置试播", null, "丹", "返回", "返回",
+    "动画管理", "丹炉试播", null, form => form.buttons.indexOf("丹"), "返回", "返回",
     "系统设置", "返回", null,
   ];
   await openCraftingEditor(editPlayer(steps));
@@ -686,4 +688,59 @@ test("连续登记在每次松开时写入独立版本，未结束就离线也�
   await openCraftingEditor(p);
   reload();
   assert.deepEqual(admin().config.stations[0].positions, config.stations[0].positions);
+});
+
+function previewAt(player) {
+  let response;
+  eventBus.emit("craft:admin", { player, action: "preview", choices: TEST_RECIPE.animations,
+    respond: value => { response = value; } });
+  return response;
+}
+
+test("站位试播锁定炉顶，离开后粒子和声音仍在重生锚上方，不充能不扣料", () => {
+  const p = actor(1);
+  assert.ok(previewAt(p).ok);
+  p.location = pos(30);
+  for (let t = 1; t <= 18; t++) tickCrafting([p], t);
+  assert.ok(particles.length);
+  assert.equal(sounds.length, 1);
+  assert.ok(emitters.every(pt => pt.x === 0.5 && pt.z === 0.5 && pt.y >= 3.05));
+  assert.equal(charges.length, 0);
+  assert.equal(getProfile(p).mana, 5000);
+  assert.equal(work.slots[0].amount, 1);
+});
+
+test("离开站位时试播可瞄准已登记的丹炉，未选中时不在玩家位置播放", () => {
+  const p = actor(7);
+  p.getBlockFromViewDirection = () => ({ block: dim.getBlock(pos(10)) });
+  assert.match(previewAt(p).error, /站位/);
+  tickCrafting([p], 1);
+  assert.equal(emitters.length, 0);
+  p.getBlockFromViewDirection = () => ({ block: dim.getBlock(pos(4)) });
+  assert.ok(previewAt(p).ok);
+  for (let t = 2; t <= 19; t++) tickCrafting([p], t);
+  assert.equal(sounds.length, 1);
+  assert.ok(emitters.every(pt => pt.x === 4.5 && pt.z === 0.5 && pt.y >= 2.05));
+  assert.deepEqual(emitters[0], { x: 4.5, y: 2.05, z: 0.5 });
+});
+
+test("准星对准炉顶重生锚也能试播，停用后拒绝试播", () => {
+  const p = actor(7);
+  p.getBlockFromViewDirection = () => ({ block: dim.getBlock(pos(0, 2)) });
+  assert.ok(previewAt(p).ok);
+  for (let t = 1; t <= 18; t++) tickCrafting([p], t);
+  assert.deepEqual(emitters[0], { x: 0.5, y: 3.05, z: 0.5 });
+  const draft = structuredClone(config);
+  draft.stations[0].enabled = false;
+  assert.ok(admin("publish", admin().version, a, draft).version);
+  assert.match(previewAt(p).error, /站位/);
+});
+
+test("实际注灵、合成和结算统一在丹炉上方播放", () => {
+  tickCrafting([a], 10);
+  assert.deepEqual(emitters[0], { x: 0.5, y: 3.05, z: 0.5 });
+  a.angle = -90;
+  for (let t = 11; t <= 28; t++) tickCrafting([a], t);
+  assert.equal(sounds.length, 1);
+  assert.ok(emitters.every(pt => pt.x === 0.5 && pt.z === 0.5 && pt.y >= 3.05));
 });

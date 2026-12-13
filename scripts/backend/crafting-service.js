@@ -11,7 +11,7 @@ import { eventBus } from "../core/event-bus.js";
 import { CRAFT_LIMITS, STATION_DEFAULTS } from "../data/crafting.js";
 import { getProfile, saveProfile } from "./player-state.js";
 import { animationsFor, guideGrid, locationKey, matchGrid, preview, qualityDistribution, successPosition } from "./crafting-rules.js";
-import { clearSampleCache, describe, inspectTemplate, isWorkBlock, readSlots, summarize } from "./crafting-templates.js";
+import { blockAt, clearSampleCache, describe, inspectTemplate, isWorkBlock, readSlots, summarize } from "./crafting-templates.js";
 import { CraftStore } from "./crafting-store.js";
 import { startBatch, stepBatch } from "./crafting-batch.js";
 
@@ -145,6 +145,7 @@ export function initCraftingService() {
   initQualityStore(world);
   world.afterEvents.worldLoad.subscribe(() => {
     editing.clear();
+    previews.clear();
     clearSampleCache();
     for (const id of gestures.keys()) clearPlayer(id);
     store = new CraftStore();
@@ -186,9 +187,7 @@ export function initCraftingService() {
       } else if (action === "current") {
         respond(defaultEstimate(player, query.recipeId));
       } else if (action === "preview") {
-        const { x, y, z } = player.location;
-        previews.set(player.id, { work: { x, y, z, dimension: player.dimension.id },
-          animations: animationsFor(choices), tick: 0 });
+        previews.set(player.id, { work: previewWork(player), animations: animationsFor(choices), tick: 0 });
         respond({ ok: true });
       } else if (action === "config") {
         const { config, version } = store.live;
@@ -298,6 +297,21 @@ function standing(player) {
   if (!stand) return;
   const entry = store.index.stands.get(locationKey(stand));
   if (entry?.station.enabled) return entry;
+}
+
+function previewWork(player) {
+  let entry = standing(player);
+  if (!entry) {
+    const target = player.getBlockFromViewDirection()?.block;
+    const anchor = target?.typeId === "minecraft:respawn_anchor";
+    if (isWorkBlock(target) || anchor) {
+      const { x, y, z } = target.location;
+      entry = store.index.works.get(locationKey({ x, y: anchor ? y - 1 : y, z, dimension: player.dimension.id }));
+    }
+  }
+  if (!entry?.station.enabled) throw new Error("请站在已启用的丹炉站位上，或对准丹炉容器或炉顶重生锚");
+  if (!isWorkBlock(blockAt(entry.work))) throw new Error("丹炉的投掷器或发射器已被移除");
+  return entry.work;
 }
 
 function sample(player, refresh, cache) {

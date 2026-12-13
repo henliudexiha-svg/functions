@@ -74,11 +74,16 @@ export async function confirm(player, body, action = "确认删除") {
 export async function animationForm(player, choices, previewOnly = false) {
   const fields = animationFields(choices);
   if (!previewOnly) fields.push(toggle("anchor", "联动台上预置的空重生锚", choices.useAnchor));
-  const values = await showSchemaModal(player, "合成动画", fields, previewOnly ? "当前位置试播" : "保存");
+  const values = await showSchemaModal(player, "合成动画", fields, previewOnly ? "丹炉试播" : "保存");
   if (!values) return;
   if (!previewOnly) return { animations: animations(values), useAnchor: values.anchor };
   const chosen = animations(values);
-  request(player, "preview", { choices: chosen });
+  try {
+    request(player, "preview", { choices: chosen });
+  } catch (error) {
+    await menu(player, "无法试播", error.message, ["返回"]);
+    return;
+  }
   await system.waitTicks((CRAFT_ANIMATIONS.process[chosen.process]?.duration ?? 0) + 15);
 }
 

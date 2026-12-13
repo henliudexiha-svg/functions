@@ -41,7 +41,7 @@ export const CRAFT_ANIMATIONS = {
       name: "原版炼丹 · 四段聚灵", duration: 17, charges: { 4: 1, 8: 2, 12: 3, 16: 4, 17: 0 },
       tracks: [
         { start: 1, end: 1, particle: "minecraft:basic_flame_particle" },
-        { start: 1, end: 12, particle: "minecraft:trial_spawner_detection", dx: -0.5 },
+        { start: 1, end: 12, particle: "minecraft:trial_spawner_detection" },
         { start: 7, end: 17, particle: "minecraft:trial_spawner_detection_ominous", dy: 0.5 },
         { start: 4, end: 16, interval: 4, particle: "minecraft:basic_flame_particle", rise: 0.25 },
       ],

@@ -44,8 +44,8 @@ async function crafts(ctx) {
 
 async function animations(ctx) {
   const { player, config } = ctx;
-  const i = await menu(player, "动画管理", "可独立设置合成过程、成功和失败动画。", [
-    "当前位置试播", ...config.recipes.map(r => r.name),
+  const i = await menu(player, "动画管理", "可独立设置合成过程、成功和失败动画。\n试播前请站在已启用的丹炉站位上，或对准丹炉容器或炉顶重生锚。", [
+    "丹炉试播", ...config.recipes.map(r => r.name),
   ]);
   if (i === undefined) {
     ctx.page = undefined;
