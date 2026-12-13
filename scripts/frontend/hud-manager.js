@@ -32,6 +32,19 @@ function fmtBonus(base, bonus) {
   return `${base}${color}(${bonus > 0 ? "+" : ""}${bonus})§f`;
 }
 
+/** 服用提示只列出本次涉及的药效，面板展示全部仍在生效的恢复药效。 */
+export function formatRecovery(buffs) {
+  const lines = [];
+  for (const kind of ["healthRegen", "manaRegen"]) {
+    const buff = buffs?.[kind];
+    if (!buff || buff.remaining <= 0 || buff.power <= 0) continue;
+    const hp = kind === "healthRegen";
+    const full = buff.full ? (hp ? " §7（生命已满）" : " §7（灵力已满）") : "";
+    lines.push((hp ? "§c回血" : "§b回灵") + " +" + buff.power + "/秒 §f剩余 " + buff.remaining + "秒" + full);
+  }
+  return lines.join("  ");
+}
+
 /** 面板模板定义 */
 const PANEL_TEMPLATES = Object.freeze({
   personal: [
@@ -44,12 +57,14 @@ const PANEL_TEMPLATES = Object.freeze({
     "§a▪ 闪避率: §f{{evasion}}%   §b▪ 命中加成: §f{{accuracy}}%",
     "§7▪ 免暴率: §f{{criticalResistance}}%   §7▪ 爆伤减免: §f{{criticalDamageReduction}}%",
     "§d▪ 吸血: §f{{lifeSteal}}%   §c▪ 回血: §f{{healthRegen}}   §9▪ 回灵: §f{{manaRegen}}",
+    "{{recovery}}",
   ],
   combat: [
     " §f[ §c战斗面板 §f]  §8-§f  {{name}}",
     " §f▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁",
     "§c▪ HP: §f{{hp}}/{{maxHealth}}   §3▪ MP: §f{{mana}}/{{maxMana}}   §e▪ 护盾: §f{{shield}}",
     "§6▪ 上次伤害: §f{{lastDamage}}   §4▪ 吸血恢复: §f{{lastLifeSteal}}",
+    "{{recovery}}",
   ],
   status: [
     "§f[§c修仙状态§f]§8 -- §f{{name}}§7",
@@ -189,8 +204,9 @@ export function renderPlayerHud(player, peers) {
       accuracy: fmtBonus(stats.base.accuracy, stats.equipment.accuracy),
       criticalResistance: fmtBonus(stats.base.criticalResistance, stats.equipment.criticalResistance),
       lifeSteal: fmtBonus(stats.base.lifeSteal, stats.equipment.lifeSteal),
-      healthRegen: fmtBonus(stats.base.healthRegen, stats.buffs.healthRegen),
-      manaRegen: fmtBonus(stats.base.manaRegen, stats.buffs.manaRegen),
+      healthRegen: fmtBonus(stats.base.healthRegen, stats.equipment.healthRegen),
+      manaRegen: fmtBonus(stats.base.manaRegen, stats.equipment.manaRegen),
+      recovery: formatRecovery(profile.buffs),
     });
     player.onScreenDisplay.setActionBar(text);
     return;
@@ -204,6 +220,7 @@ export function renderPlayerHud(player, peers) {
       mana: profile.mana,
       maxMana: stats.final.maxMana,
       shield: profile.shield,
+      recovery: formatRecovery(profile.buffs),
       lastDamage: profile.lastCombat.ttl > 0 ? profile.lastCombat.damage : 0,
       lastLifeSteal: profile.lastCombat.ttl > 0 ? profile.lastCombat.lifeSteal : 0,
     });

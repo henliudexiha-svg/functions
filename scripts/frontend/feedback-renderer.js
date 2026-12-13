@@ -2,7 +2,7 @@ import { initCraftBook } from "./crafting-book.js";
 import { initCraftingView } from "./crafting-view.js";
 import { eventBus } from "../core/event-bus.js";
 import { renderTemplate } from "../core/template.js";
-import { pushHurtBar, pushTransientHint } from "./hud-manager.js";
+import { formatRecovery, pushHurtBar, pushTransientHint } from "./hud-manager.js";
 
 /**
  * 前端反馈与演出渲染器（完全订阅后端事件，模板化输出消息/飘字/音效/粒子/震屏）。
@@ -149,12 +149,14 @@ export function initFeedbackRenderer() {
     if (currency === "gold") player.playSound("item.trident.thunder", { location: player.location, volume: 2, pitch: 2 });
   });
 
-  eventBus.on("item:consumed", ({ player, spec }) => {
+  eventBus.on("item:consumed", ({ player, spec, recovery }) => {
     if (!player?.isValid) return;
-    player.sendMessage(renderTemplate(MESSAGES.consumed, {
+    const message = renderTemplate(MESSAGES.consumed, {
       name: spec.name,
       heal: (spec.hp ?? 0) > 0 ? spec.hp : "",
-    }));
+    });
+    const timed = formatRecovery(recovery);
+    player.sendMessage(timed ? message + "\n" + timed : message);
   });
 
   eventBus.on("technique:learningStarted", ({ player, technique }) => {

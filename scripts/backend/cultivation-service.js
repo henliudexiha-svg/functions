@@ -170,8 +170,12 @@ export function applyNaturalRegen(player) {
   const profile = getProfile(player);
   const stats = getComputedStats(player);
   if (!stats || profile.hp <= 0) return;
-  const nextHp = Math.min(stats.final.maxHealth, profile.hp + stats.final.healthRegen);
-  const nextMana = Math.min(stats.final.maxMana, profile.mana + stats.final.manaRegen);
+  // 限时药效已由 tickPlayerSecond 逐秒结算。这里即使碰到药效最后一秒，
+  // 也只取基础与装备回复，避免从上一帧的 final 再加一次药效。
+  const hpRegen = Math.max(0, stats.base.healthRegen + stats.equipment.healthRegen);
+  const manaRegen = Math.max(0, stats.base.manaRegen + stats.equipment.manaRegen);
+  const nextHp = Math.min(stats.final.maxHealth, profile.hp + hpRegen);
+  const nextMana = Math.min(stats.final.maxMana, profile.mana + manaRegen);
   if (nextHp !== profile.hp || nextMana !== profile.mana) {
     profile.hp = nextHp;
     profile.mana = nextMana;

@@ -102,11 +102,17 @@ export function initConsumableService() {
         player.addEffect(eff.type, eff.seconds * 20, { amplifier: eff.amplifier, showParticles: false });
       }
     }
+    const recovery = {};
     if (spec.buffs) {
-      for (const buff of spec.buffs) applyBuff(player, buff.kind, buff.power, buff.seconds);
+      for (const { kind, power, seconds } of spec.buffs) {
+        applyBuff(player, kind, power, seconds);
+        if (kind !== "healthRegen" && kind !== "manaRegen") continue;
+        const full = stats && (kind === "healthRegen" ? profile.hp >= stats.final.maxHealth : profile.mana >= stats.final.maxMana);
+        recovery[kind] = { ...profile.buffs[kind], full };
+      }
       if (spec.switchHotbarOnBuff && !isInTrial(player.id)) player.selectedSlotIndex = 0;
     }
 
-    eventBus.emit("item:consumed", { player, spec });
+    eventBus.emit("item:consumed", { player, spec, recovery });
   });
 }
