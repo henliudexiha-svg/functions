@@ -55,13 +55,15 @@ export function mergeTimedBuff(existing, power, seconds) {
 
 /**
  * 结算修为增量：若瘴气 zq < 100，折算为祛除瘴气（/10）；否则计入修为并限制不超过下一境界需求的 1.5 倍。
+ * direct 为 true 时跳过瘴气折算直接入账（任务奖励等明确发放场景）。
  * @param {import("@minecraft/server").Player} player
  * @param {number} amount
+ * @param {boolean} [direct]
  */
-export function grantCultivation(player, amount) {
+export function grantCultivation(player, amount, direct = false) {
   if (amount <= 0) return;
   const profile = getProfile(player);
-  if (profile.miasma < 100) {
+  if (!direct && profile.miasma < 100) {
     const cleansed = Math.floor(amount / 10);
     if (cleansed > 0) {
       profile.miasma = Math.min(100, profile.miasma + cleansed);

@@ -1,3 +1,5 @@
+import { system } from "@minecraft/server";
+import { formatQuestRewards, formatQuestType } from "../backend/quest-rules.js";
 import { eventBus } from "../core/event-bus.js";
 import { renderTemplate } from "../core/template.js";
 import { pushHurtBar, pushTransientHint } from "./hud-manager.js";
@@ -11,6 +13,9 @@ const MESSAGES = Object.freeze({
   newDay: "§l[§6玄黄日报§r§l]§r 新的一天开始了，今天是§a§l{{day}}§r天--{{weatherLabel}}{{#if desc}}§r,{{desc}}{{/if}}",
   consumed: "你食用了 §r§f§l{{name}}§r{{#if heal}} §4♥§f +{{heal}}{{/if}}",
   attrChanged: "[属性变化] {{color}}{{label}}§r 变为{{value}}",
+  questAccepted: "§b[任务] 已接受{{questType}}【{{name}}】，可在任务进度面板查看进度。",
+  questClaimed: "§a§l[任务] 完成{{questType}}【{{name}}】！奖励：§e{{rewards}}",
+  questUnlocked: "§6[任务] 新的主线任务已解锁：§f【{{name}}】§7，可在主菜单·任务系统中查看。",
 });
 
 const TRIAL_GRADE_MESSAGES = Object.freeze({
@@ -18,6 +23,31 @@ const TRIAL_GRADE_MESSAGES = Object.freeze({
   good: "§e气沉丹田，减伤！",
   bad: "§4灵力虚浮，走火入魔！",
 });
+
+/**
+ * 收益飘字合并：同一结算时刻的多条收益（修为/灵石/耀金/瘴气）累积后
+ * 合并为多行标题一次显示，避免后到的 setTitle 覆盖先到的。
+ * @type {Map<string, string[]>}
+ */
+const pendingGainLines = new Map();
+
+/** @param {import("@minecraft/server").Player} player @param {string} line */
+function pushGainTitle(player, line) {
+  if (!player?.isValid) return;
+  const lines = pendingGainLines.get(player.id);
+  if (lines) {
+    lines.push(line);
+    return;
+  }
+  pendingGainLines.set(player.id, [line]);
+  const playerId = player.id;
+  system.runTimeout(() => {
+    const buffered = pendingGainLines.get(playerId);
+    pendingGainLines.delete(playerId);
+    if (!buffered?.length || !player.isValid) return;
+    player.onScreenDisplay.setTitle(`\n\n\n\n                ${buffered.join("\n                ")}`);
+  }, 2);
+}
 
 /** 注册所有前端事件订阅 */
 export function initFeedbackRenderer() {
@@ -128,20 +158,19 @@ export function initFeedbackRenderer() {
   });
 
   eventBus.on("cultivation:expGained", ({ player, amount }) => {
-    if (!player?.isValid) return;
-    player.onScreenDisplay.setTitle(`\n\n\n\n                §e§l修为+${amount}`);
+    pushGainTitle(player, `§e§l修为+${amount}`);
   });
 
   eventBus.on("cultivation:miasmaCleansed", ({ player, amount }) => {
     if (!player?.isValid) return;
-    player.onScreenDisplay.setTitle(`\n\n\n\n                §e§l瘴气-${amount}`);
+    pushGainTitle(player, `§e§l瘴气-${amount}`);
     player.playSound("item.trident.thunder", { location: player.location, volume: 2, pitch: 2 });
   });
 
   eventBus.on("player:currencyChanged", ({ player, currency, amount }) => {
     if (!player?.isValid || amount <= 0) return;
     const label = currency === "spiritStone" ? "§b§l灵石+" : "§e§l耀金+";
-    player.onScreenDisplay.setTitle(`\n\n\n\n                ${label}${amount}`);
+    pushGainTitle(player, `${label}${amount}`);
     if (currency === "gold") player.playSound("item.trident.thunder", { location: player.location, volume: 2, pitch: 2 });
   });
 
@@ -180,6 +209,29 @@ export function initFeedbackRenderer() {
     if (!player?.isValid) return;
     player.onScreenDisplay.setTitle("§4§l购买失败");
     player.playSound("mob.villager.no", { location: player.location, volume: 1, pitch: 1.2 });
+  });
+
+  eventBus.on("quest:accepted", ({ player, quest }) => {
+    if (!player?.isValid) return;
+    player.sendMessage(renderTemplate(MESSAGES.questAccepted, {
+      questType: formatQuestType(quest),
+      name: quest.name,
+    }));
+  });
+
+  eventBus.on("quest:claimed", ({ player, quest, rewards }) => {
+    if (!player?.isValid) return;
+    player.playSound("random.levelup", { location: player.location, volume: 1, pitch: 1.2 });
+    player.sendMessage(renderTemplate(MESSAGES.questClaimed, {
+      questType: formatQuestType(quest),
+      name: quest.name,
+      rewards: formatQuestRewards(rewards),
+    }));
+  });
+
+  eventBus.on("quest:unlocked", ({ player, quest }) => {
+    if (!player?.isValid) return;
+    player.sendMessage(renderTemplate(MESSAGES.questUnlocked, { name: quest.name }));
   });
 
   eventBus.on("world:newDay", ({ day, weather, audience }) => {

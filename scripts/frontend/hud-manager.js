@@ -1,10 +1,12 @@
 import { world } from "@minecraft/server";
 import { getTrialState } from "../backend/cultivation-service.js";
 import { getComputedStats, getProfile } from "../backend/player-state.js";
+import { getAcceptedQuests, getQuestOverview } from "../backend/quest-service.js";
 import { formatTechniqueLabel, getTechnique } from "../backend/technique-service.js";
 import { renderLines } from "../core/template.js";
 import { getRealm } from "../data/realms.js";
 import { formatTreasureLabel } from "../data/treasures.js";
+import { isPlayerInitialized } from "./unified-menu.js";
 
 /**
  * 统一 HUD 面板管理器（优先级仲裁器 + 声明式模板渲染）。
@@ -15,7 +17,7 @@ import { formatTreasureLabel } from "../data/treasures.js";
  * 2. 雷劫试炼判定条
  * 3. USF 打怪血条（短暂覆盖，仅在 hudMode === "none" 时展示）
  * 4. 功法领悟进度（当 hudMode === "none" 且正在领悟）
- * 5. 玩家所选面板（personal / combat / status）
+ * 5. 玩家所选面板（personal / combat / status / quest）
  */
 
 export const HURT_STYLE_KEY = "gold:usf_hurt_style";
@@ -55,10 +57,18 @@ const PANEL_TEMPLATES = Object.freeze({
     "§0▪ §b灵石: §f{{spiritStone}}    §0▪ §e耀金: §f{{gold}}",
     "§1▪ §3修道: §f{{days}} 载    §0▪ §7瘴气进度: §f{{miasma}}/100",
     "§2▪ §d剧情: §f{{storyDone}}    §2▪ §5任务: §f{{questDone}}",
+    "{{#if questLine}}{{questLine}}{{/if}}",
     "{{#if treasure}}§3▪ §a筑基奇物： §r{{treasure}}{{/if}}",
     "{{#if techniqueLine}}{{techniqueLine}}{{/if}}",
     "§f当前功法修炼人数: §e§l{{peersCount}}§r",
     "{{#if peerNames}}§3▪ §l§f修行玩家 §r{{peerNames}}{{/if}}",
+  ],
+  quest: [
+    "§f[ §d任务进度 §f] §8- §f{{name}}",
+    "§f▁▁▁▁▁▁▁▁▁▁▁▁▁▁",
+    "{{questLines}}",
+    "{{#if moreLine}}{{moreLine}}{{/if}}",
+    "{{#if claimableLine}}{{claimableLine}}{{/if}}",
   ],
   learning: [
     "--------[领悟功法中]--------",
@@ -121,6 +131,11 @@ export function pushHurtBar(player, current, max) {
  * @param {import("@minecraft/server").Player[]} peers
  */
 export function renderPlayerHud(player, peers) {
+  if (!isPlayerInitialized(player)) {
+    transientHints.delete(player.id);
+    player.onScreenDisplay.setActionBar("");
+    return;
+  }
   const hint = transientHints.get(player.id);
   if (hint) {
     if (Date.now() < hint.expiresAt) {
@@ -206,6 +221,12 @@ export function renderPlayerHud(player, peers) {
 
   if (profile.hudMode === "status") {
     const peerNames = peers.filter((p) => p.id !== player.id).map((p) => p.name).join("§7, §f");
+    const questOverview = getQuestOverview(player);
+    const questLine = questOverview.totalCount === 0
+      ? "§6▪ 任务: §7暂无任务"
+      : questOverview.current
+        ? `§6▪ 主线: §f${questOverview.current.name} §7(${questOverview.currentProgress}/${questOverview.current.objective.target})`
+        : "§6▪ 主线: §a已全部完成";
     const text = renderLines(PANEL_TEMPLATES.status, {
       name: player.name,
       spiritStone: profile.spiritStone,
@@ -214,10 +235,33 @@ export function renderPlayerHud(player, peers) {
       miasma: profile.miasma,
       storyDone: profile.storyDone,
       questDone: profile.questDone,
+      questLine,
       treasure: formatTreasureLabel(profile.treasure),
       techniqueLine,
       peersCount: Math.max(1, peers.length),
       peerNames,
+    });
+    player.onScreenDisplay.setActionBar(text);
+    return;
+  }
+
+  if (profile.hudMode === "quest") {
+    const accepted = getAcceptedQuests(player);
+    const overview = getQuestOverview(player);
+    const MAX_LINES = 4;
+    const lines = accepted.slice(0, MAX_LINES).map(({ quest, progress, status }) => {
+      const typeLabel = quest.type === "main" ? "§6主线" : "§b支线";
+      const progressText = `${progress}/${quest.objective.target}`;
+      return status === "claimable"
+        ? `${typeLabel} §f${quest.name} §a✔可领取`
+        : `${typeLabel} §f${quest.name} §7${progressText}`;
+    });
+    if (!lines.length) lines.push("§7暂无已接受任务，请在主菜单·任务系统中接受");
+    const text = renderLines(PANEL_TEMPLATES.quest, {
+      name: player.name,
+      questLines: lines.join("\n"),
+      moreLine: accepted.length > MAX_LINES ? `§7…另有 ${accepted.length - MAX_LINES} 个任务进行中` : "",
+      claimableLine: overview.claimableCount > 0 ? `§a★ ${overview.claimableCount} 个任务可领取奖励` : "",
     });
     player.onScreenDisplay.setActionBar(text);
   }

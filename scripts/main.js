@@ -14,6 +14,7 @@ import {
   refreshDisplay, syncMeleeDisplay,
 } from "./backend/equipment-service.js";
 import { applyComputedStats, getProfile, unloadProfile } from "./backend/player-state.js";
+import { initQuestService, unloadQuestState } from "./backend/quest-service.js";
 import { computePlayerStats } from "./backend/stat-pipeline.js";
 import {
   getTechnique, groupTechniquePeers, initTechniqueService, tickTechniqueLearning,
@@ -38,6 +39,7 @@ initCombatService();
 initWorldService();
 initBridgeService();
 initDefinitionService();
+initQuestService();
 
 // 2. 装配前端表现层与统一表单交互
 initFeedbackRenderer();
@@ -85,6 +87,7 @@ function syncPlayer(player, peerGroups, onlineCount) {
 // 3. 玩家生命周期事件
 world.afterEvents.playerLeave.subscribe(({ playerId }) => {
   unloadProfile(playerId);
+  unloadQuestState(playerId);
   clearCombatSession(playerId);
   cancelTrial(playerId);
 });

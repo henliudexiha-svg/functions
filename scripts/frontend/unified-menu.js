@@ -3,6 +3,7 @@ import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { defeatPlayer } from "../backend/combat-service.js";
 import { requestBreakthrough } from "../backend/cultivation-service.js";
 import { getComputedStats, getProfile, saveProfile } from "../backend/player-state.js";
+import { getQuestOverview } from "../backend/quest-service.js";
 import { buyShopItem, sellAllShopItems } from "../backend/shop-service.js";
 import { abandonTechnique, formatTechniqueLabel } from "../backend/technique-service.js";
 import { getCurrentWeather, getWorldTime } from "../backend/world-service.js";
@@ -13,6 +14,7 @@ import { SHOP_BUY_ITEMS } from "../data/shop.js";
 import { formatTreasureLabel } from "../data/treasures.js";
 import { CommandPermissionLevel, runPlayerCommand } from "./command-router.js";
 import { runFormSession, showForm } from "./form-engine.js";
+import { openQuestMenu } from "./quest-menu.js";
 
 /**
  * 统一表单主菜单（彻底替代旧版 cd.mcfunction 雪球抬头低头菜单，并整合 USF 自定义菜单）。
@@ -25,6 +27,14 @@ const MENU_ITEM_ID = "minecraft:snowball";
 const MENU_ITEM_NAME = "§d༺§f玄黄§b主菜单§d༻";
 const SPAWN_LOCATION = { x: 171.1, y: 59.0, z: 263.87 };
 
+/** 玩法解锁标签：玩家须先获得「初始化」标签，才发放菜单雪球并显示 HUD 面板 */
+export const INIT_TAG = "初始化";
+
+/** @param {import("@minecraft/server").Player} player */
+export function isPlayerInitialized(player) {
+  return player.hasTag(INIT_TAG);
+}
+
 /** @param {import("@minecraft/server").ItemStack | undefined} item */
 function isUnifiedMenuItem(item) {
   return item?.typeId === MENU_ITEM_ID
@@ -32,13 +42,17 @@ function isUnifiedMenuItem(item) {
     && item.nameTag === MENU_ITEM_NAME;
 }
 
-/** 确保玩家热栏第 9 格持有统一的菜单入口道具（雪球） */
+/** 确保玩家热栏第 9 格持有统一的菜单入口道具（雪球）；未初始化玩家不发放并清理旧雪球 */
 /** @param {import("@minecraft/server").Player} player */
 export function ensureMenuItem(player) {
   if (player.hasTag("jqnpc")) return;
   const inv = player.getComponent("minecraft:inventory")?.container;
   if (!inv) return;
   const current = inv.getItem(MENU_ITEM_SLOT);
+  if (!isPlayerInitialized(player)) {
+    if (isUnifiedMenuItem(current)) inv.setItem(MENU_ITEM_SLOT, undefined);
+    return;
+  }
   if (isUnifiedMenuItem(current)) return;
   const type = ItemTypes.get(MENU_ITEM_ID);
   if (!type) return;
@@ -131,18 +145,25 @@ export async function showPolicyMenu(player, policy, preview = false) {
 /** 打开统一主菜单表单 */
 /** @param {import("@minecraft/server").Player} player */
 export async function openUnifiedMenu(player) {
+  if (!isPlayerInitialized(player)) {
+    player.sendMessage("§e尚未初始化，获得「初始化」标签后才能使用玄黄主菜单与显示面板。");
+    return;
+  }
   while (player.isValid) {
     const profile = getProfile(player);
     const stats = getComputedStats(player);
     const realm = getRealm(profile.realm);
     const weather = getCurrentWeather();
     const time = getWorldTime();
+    const questOverview = getQuestOverview(player);
 
     const body = [
       `§7境界: ${realm.name}  §7修为: §f${profile.exp}/${realm.expRequired}`,
       `§c生命: §f${profile.hp}/${stats?.final.maxHealth ?? 200}  §3灵力: §f${profile.mana}/${stats?.final.maxMana ?? 0}`,
       `§b灵石: §f${profile.spiritStone}  §e耀金: §f${profile.gold}`,
       `§7第 §a${time.day} §7天 · ${weather.label}§r`,
+      `§d任务: §f${questOverview.totalCount === 0 ? "暂无任务" : questOverview.current?.name ?? "主线已全部完成"}`
+        + (questOverview.claimableCount > 0 ? ` §a★${questOverview.claimableCount}个可领取` : ""),
     ].join("\n");
 
     const customPolicy = readJsonProperty(world, MAIN_POLICY_KEY, null);
@@ -151,6 +172,7 @@ export async function openUnifiedMenu(player) {
       { label: "§a境界突破 / 渡劫", run: () => { requestBreakthrough(player); } },
       { label: "§d修仙档案与功法管理", run: () => openCultivationSubmenu(player) },
       { label: "§6坊市商店与一键回收", run: () => openShopSubmenu(player) },
+      { label: "§d任务系统（主线/支线）", run: () => openQuestMenu(player) },
       { label: "§e返回主城", run: () => { player.teleport(SPAWN_LOCATION, { dimension: world.getDimension("overworld") }); player.sendMessage("§a已返回主城。"); } },
       { label: "§4自刎归天", run: () => confirmSuicide(player) },
     ];
@@ -176,6 +198,7 @@ async function openHudSelector(player) {
     ["personal", "§b还真面板（完整属性）"],
     ["combat", "§c战斗面板（血蓝/护盾/伤害）"],
     ["status", "§e修仙状态（灵石/修道/功法）"],
+    ["quest", "§d任务进度（已接受任务）"],
     ["none", "§7关闭常驻面板（显示血条/领悟）"],
   ]);
   const form = new ActionFormData().title("切换 HUD 面板").body(`当前面板：§f${profile.hudMode}`);

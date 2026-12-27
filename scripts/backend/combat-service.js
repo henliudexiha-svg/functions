@@ -221,8 +221,9 @@ export function defeatPlayer(player, cause) {
  * @param {Entity} target
  * @param {{ damage: number, shield: number }} hit
  * @param {string} cause
+ * @param {Entity} [killer] 造成击杀的来源实体（用于任务等归属统计）
  */
-export function applyDamage(target, hit, cause) {
+export function applyDamage(target, hit, cause, killer) {
   const hp = getEntityHp(target);
   if (isPlayer(target)) {
     const profile = getProfile(target);
@@ -236,7 +237,10 @@ export function applyDamage(target, hit, cause) {
     }
     setEntityHp(target, hp - hit.damage);
     if (hp - hit.damage <= 0) {
-      eventBus.emit("mob:killed", { entity: target });
+      eventBus.emit("mob:killed", {
+        entity: target,
+        killer: killer?.typeId === "minecraft:player" ? killer : undefined,
+      });
     }
   }
 }
@@ -287,7 +291,7 @@ function attackTargets(attacker, targets, stats, jump, weaponName) {
     hits++;
     targetMax = getEntityMaxHp(target);
     targetHp = Math.max(0, getEntityHp(target) - hit.damage);
-    applyDamage(target, hit, cause);
+    applyDamage(target, hit, cause, attacker);
   }
 
   if (!isPlayer(attacker)) {

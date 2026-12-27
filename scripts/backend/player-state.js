@@ -10,7 +10,7 @@ import { getRealm } from "../data/realms.js";
  *
  * @typedef {"healthRegen" | "manaRegen" | "attack" | "defense"} BuffKind
  * @typedef {{ power: number, remaining: number }} TimedBuff
- * @typedef {"none" | "personal" | "combat" | "trial" | "status"} HudMode
+ * @typedef {"none" | "personal" | "combat" | "trial" | "status" | "quest"} HudMode
  *
  * @typedef {{
  *   version: number,
