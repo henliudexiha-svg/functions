@@ -9,6 +9,7 @@
       }
     },
     "components": {
+      "minecraft:display_name": { "value": "§r§f夜视丹§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 丹药§r\n§r\n§r§f§l夜视: 2级  500s§r" },
       "minecraft:icon": "kelp",
       "minecraft:hand_equipped": true,
       "minecraft:max_stack_size": 64,

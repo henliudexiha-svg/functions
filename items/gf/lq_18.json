@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§gD++§r] §l§a练气功法§r§l-灵植共生法§r\n\n为什么我不是植物?我也好想像它们一样\n\n§i限制境界：练气期及以上\n\n\n\n§e修行时间:  600s\n§e所需灵力: x2\n\n§9学习此功法可以：\n§9+1000 最大生命值\n§9+10   回复速度\n§4-10   攻击\n§4-3    防御"
+        "value": "§r§a[D++] §f灵植共生法§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 练气功法§r\n§r\n§r§f为什么我不是植物?我也好想像它们一样§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 600s§r\n§r§f§l所需灵力: 2§r\n§r§f§l生命上限: 1000§r\n§r§f§l回血: 10§r\n§r§f§l攻击: §c§l-10§f§l§r\n§r§f§l防御: §c§l-3§f§l§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "D++",
+        "description": ["为什么我不是植物?我也好想像它们一样"],
         "type": 18,
         "name": "灵植共生法",
         "tier": "§2练气",

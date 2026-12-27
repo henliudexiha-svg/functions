@@ -1,3 +1,4 @@
+import { openCraftingEditor, openQualityEditor } from "./crafting-editor.js";
 import {
   CustomCommandParamType, EquipmentSlot, PlayerPermissionLevel, system, world,
 } from "@minecraft/server";
@@ -183,6 +184,16 @@ export function initEditorsAndCommands() {
   system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerEnum(ACTION_ENUM, ["save", "load"]);
     customCommandRegistry.registerEnum(SEE_MODE_ENUM, ["cur", "hold"]);
+
+    customCommandRegistry.registerCommand({
+      name: "gold:craft", description: "自定义合成管理",
+      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
+    }, (origin) => runPlayerCommand(origin, "自定义合成", true, openCraftingEditor));
+
+    customCommandRegistry.registerCommand({
+      name: "gold:quality", description: "更改手持物品的品质和基础属性",
+      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
+    }, (origin) => runPlayerCommand(origin, "品质更改器", true, openQualityEditor));
 
     const definitionCommands = /** @type {const} */ ([
       ["gold:editor", "打开玩法定义编辑器", undefined],

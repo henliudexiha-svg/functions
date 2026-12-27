@@ -11,11 +11,13 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r[§aC§r] 九霄御雷诀§r\n\n引九天雷霆淬炼肉身\n\n§e修行时间: 600s\n§e所需灵力: x5\n\n§9学习此功法可以：\n§9+80 攻击力\n§9+10% 暴击率"
+        "value": "§r§b[C] §f九霄御雷诀§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基功法§r\n§r\n§r§f引九天雷霆淬炼肉身§r\n§r\n§r§f§l最低境界: 筑基初期§r\n§r§f§l修行时间: 600s§r\n§r§f§l所需灵力: 5§r\n§r§f§l攻击: 80§r\n§r§f§l暴击: 10%§r"
       },
       "minecraft:icon": "book_normal",
       "minecraft:glint": true,
       "gold:technique": {
+        "rarity": "C",
+        "description": ["引九天雷霆淬炼肉身"],
         "type": 201,
         "name": "九霄御雷诀",
         "tier": "§7筑基",

@@ -11,7 +11,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r§f§l[§aC+§f] §2筑基奇物-§f虬龙枝\n\n虬龙枝，由一似龙枯枝，\n成长为完整的繁盛大树。\n绿叶树枝在光芒中飘摇，\n宛若千万头龙齐舞。\n\n§r§7放在背包时 ：\n§9突破筑基期时可以\n+500 最大生命值\n+100 最大灵力值\n+20  回复速度\n+10  回灵速度"
+        "value": "§r§b[C+] §f虬龙枝§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r\n§r\n§r§f虬龙枝，由一似龙枯枝，§r\n§r§f成长为完整的繁盛大树。§r\n§r§f绿叶树枝在光芒中飘摇，§r\n§r§f宛若千万头龙齐舞。§r\n§r§f置于背包，突破筑基期时生效。§r\n§r\n§r§f§l生命上限: 500§r\n§r§f§l灵力上限: 100§r\n§r§f§l回血: 20§r\n§r§f§l回灵: 10§r"
       },
       "minecraft:icon": "reeds",
       "minecraft:glint": true

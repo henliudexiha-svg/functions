@@ -11,7 +11,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r§f§l[§aC§f] 筑基奇物—烈炎羽\n§r§f\n赤羽飘零火自生，怒心一动焚长空。\n炎光展翼惊云外，一缕飞灰落晚风。\n\n§7放在背包时：\n§9突破筑基期时可以\n+91    攻击\n+10    真实伤害\n+30%    暴伤\n§4-400    最大生命值"
+        "value": "§r§b[C] §f烈炎羽§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r\n§r\n§r§f赤羽飘零火自生，怒心一动焚长空。§r\n§r§f炎光展翼惊云外，一缕飞灰落晚风。§r\n§r§f置于背包，突破筑基期时生效。§r\n§r\n§r§f§l攻击: 91§r\n§r§f§l真伤: 10§r\n§r§f§l暴伤: 30%§r\n§r§f§l生命上限: §c§l-400§f§l§r"
       },
       "minecraft:icon": "feather",
       "minecraft:glint": true

@@ -3,6 +3,7 @@ import { eventBus } from "../core/event-bus.js";
 import { DataRegistry } from "../core/registry.js";
 import { readJsonProperty, writeJsonProperty } from "../core/storage.js";
 import { ATTRIBUTE_BY_ID, ATTRIBUTE_BY_LEGACY, normalizeAttributes } from "../data/attributes.js";
+import { readQuality } from "./item-quality.js";
 import { getProfile, saveProfile } from "./player-state.js";
 
 /**
@@ -12,6 +13,8 @@ import { getProfile, saveProfile } from "./player-state.js";
  *   type: number,
  *   name: string,
  *   tier: string,
+ *   rarity?: string,
+ *   description?: string[],
  *   duration: number,
  *   manaCost: number,
  *   minRealm: number,
@@ -39,7 +42,7 @@ function validateTechnique(params) {
     throw new Error("功法组件参数需要是对象。");
   }
   const {
-    type, name, tier = "§2练气", duration, manaCost, minRealm = 1,
+    type, name, rarity, description, tier = "§2练气", duration, manaCost, minRealm = 1,
     attributes = {}, scaleWithOnline = [], treasureBonus, baseDivisors = {},
   } = /** @type {Record<string, any>} */ (params);
 
@@ -70,6 +73,8 @@ function validateTechnique(params) {
     type: id,
     name: name.trim(),
     tier: tier.trim(),
+    rarity: typeof rarity === "string" ? rarity : undefined,
+    description: Array.isArray(description) ? description.filter(s => typeof s === "string") : undefined,
     duration: requireInt(duration, "duration", 1),
     manaCost: requireInt(manaCost, "manaCost", 0),
     minRealm: requireInt(minRealm, "minRealm", 1),
@@ -89,9 +94,10 @@ const defaultBooks = new Map();
 /** @type {Map<number, string>} */
 const itemByTechniqueType = new Map();
 
-/** @param {number} type */
-export function getTechnique(type) {
-  return techniqueRegistry.get(type);
+/** @param {number} type @param {import("./player-state.js").PlayerProfile["techniqueItem"]} [item] */
+export function getTechnique(type, item) {
+  const spec = techniqueRegistry.get(type);
+  return spec && item?.type === type ? { ...spec, ...item } : spec;
 }
 
 /** @param {string} itemId */
@@ -233,13 +239,21 @@ export function startLearningTechnique(player) {
   const inventory = player.getComponent("minecraft:inventory")?.container;
   const slot = player.selectedSlotIndex;
   const item = inventory?.getItem(slot);
-  const spec = item && bookByItemId.get(item.typeId);
+  let spec = item && bookByItemId.get(item.typeId);
   if (!spec) return false;
   if (profile.realm < spec.minRealm) {
     eventBus.emit("ui:notice", { player, text: "§c境界不足，无法领悟此功法。" });
     return false;
   }
 
+  let custom;
+  try {
+    custom = readQuality(item)?.techniqueItem;
+  } catch {
+    eventBus.emit("ui:notice", { player, text: "§e功法属性记录无效，按基础功法学习。" });
+  }
+  profile.techniqueItem = custom?.type === spec.type ? custom : undefined;
+  if (profile.techniqueItem) spec = { ...spec, ...profile.techniqueItem };
   profile.technique = spec.type;
   profile.techniqueRemaining = spec.duration;
   profile.learningTechnique = true;
@@ -260,7 +274,7 @@ export function startLearningTechnique(player) {
 export function tickTechniqueLearning(player) {
   const profile = getProfile(player);
   if (!profile.learningTechnique) return;
-  const spec = getTechnique(profile.technique);
+  const spec = getTechnique(profile.technique, profile.techniqueItem);
   if (!spec) {
     profile.learningTechnique = false;
     profile.techniqueRemaining = 0;
@@ -299,8 +313,9 @@ export function abandonTechnique(player) {
     eventBus.emit("ui:notice", { player, text: "§7你当前尚未修习任何功法。" });
     return false;
   }
-  const prev = getTechnique(profile.technique);
+  const prev = getTechnique(profile.technique, profile.techniqueItem);
   profile.technique = 0;
+  profile.techniqueItem = undefined;
   profile.techniqueRemaining = 0;
   profile.learningTechnique = false;
   saveProfile(player, profile);

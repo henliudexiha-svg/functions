@@ -9,6 +9,7 @@
       }
     },
     "components": {
+      "minecraft:display_name": { "value": "§r§f速度丹§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 丹药§r\n§r\n§r§f§l速度: 3级  400s§r" },
       "minecraft:icon": "reeds",
       "minecraft:hand_equipped": true, 
       "minecraft:max_stack_size": 64,

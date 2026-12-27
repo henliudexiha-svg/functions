@@ -24,6 +24,7 @@ import { TREASURE_BY_ID } from "../data/treasures.js";
  * @typedef {{
  *   realmLevel: number,
  *   treasureId: number,
+ *   treasureItem?: { id: number, stats: Record<string, number> },
  *   technique?: TechniqueInput,
  *   learningTechnique?: boolean,
  *   techniquePeers?: number,
@@ -67,7 +68,7 @@ export function computePlayerStats(input) {
   }
 
   // 2. 筑基奇物
-  const treasure = TREASURE_BY_ID.get(input.treasureId);
+  const treasure = input.treasureItem?.id === input.treasureId ? input.treasureItem : TREASURE_BY_ID.get(input.treasureId);
   if (treasure) {
     for (const [key, value] of Object.entries(treasure.stats)) {
       if (key in base) base[key] += value;

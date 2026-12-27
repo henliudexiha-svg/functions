@@ -11,7 +11,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "§r§f§l[§aB§f] §2筑基奇物-§f不眠瞳\n\n昼夜睁目不闭，瞳中蕴火似星，\n燃尽杂念，照破幻境。\n得之者神识常明，魂魄坚凝，可清醒观道百日不眠，\n为凝炼道基之至宝。\n\n§r§7放在背包时 ：\n§9突破筑基期时可以\n永驻 §f夜视§9   效果\n永驻 §f速度II§9 效果\n+500 最大生命值\n+300 最大灵力值\n+25  回灵速度"
+        "value": "§r§9[B] §f不眠瞳§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基奇物§r\n§r\n§r§f昼夜睁目不闭，瞳中蕴火似星，§r\n§r§f燃尽杂念，照破幻境。§r\n§r§f得之者神识常明，魂魄坚凝，可清醒观道百日不眠，§r\n§r§f为凝炼道基之至宝。§r\n§r§f置于背包，突破筑基期时生效。§r\n§r\n§r§f§l生命上限: 500§r\n§r§f§l灵力上限: 300§r\n§r§f§l回灵: 25§r\n§r§f§l常驻: 夜视§r\n§r§f§l常驻: 速度 II§r"
       },
       "minecraft:icon": "ender_eye",
       "minecraft:glint": true

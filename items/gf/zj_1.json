@@ -11,11 +11,13 @@
     },
     "components": { 
         "minecraft:display_name": {
-        "value": "§r[§2C++§r] §l§7筑基功法§r§l-玄黄生死禅功§r\n\n借助灵根从天地气息中剥离出生死二意，用以淬炼己身\n玄白两色，一死一生。前者杀伐，后者回春\n\n§i限制境界：筑基期及以上\n\n\n\n§e修行时间:  1200s\n§e所需灵力: x10\n\n§9学习此功法可以：\n§9+1000  最大生命值\n§9+20    回复速度\n§9+20    回灵速度\n§9+40   攻击\n§9+40   真伤\n§9+40   防御"
+        "value": "§r§b[C++] §f玄黄生死禅功§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 筑基功法§r\n§r\n§r§f借助灵根从天地气息中剥离出生死二意，用以淬炼己身§r\n§r§f玄白两色，一死一生。前者杀伐，后者回春§r\n§r\n§r§f§l最低境界: 练气初期§r\n§r§f§l修行时间: 1200s§r\n§r§f§l所需灵力: 10§r\n§r§f§l生命上限: 1000§r\n§r§f§l回血: 20§r\n§r§f§l回灵: 20§r\n§r§f§l攻击: 40§r\n§r§f§l真伤: 40§r\n§r§f§l防御: 40§r"
       },
       "minecraft:icon": "book_normal"
       ,"minecraft:glint": true,
       "gold:technique": {
+        "rarity": "C++",
+        "description": ["借助灵根从天地气息中剥离出生死二意，用以淬炼己身", "玄白两色，一死一生。前者杀伐，后者回春"],
         "type": 101,
         "name": "玄黄生死禅功",
         "tier": "§7筑基",

@@ -6,7 +6,7 @@
     },
     "components": {
       "minecraft:display_name": {
-        "value": "suibiancs"
+        "value": "§r§f基础灵符§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 灵符§r"
       },
       "minecraft:icon": "quiver",
       "minecraft:glint": true,

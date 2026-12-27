@@ -11,7 +11,7 @@
     "components": {
       "minecraft:icon": "fireball",
       "minecraft:display_name": {
-        "value": "§r§f§l[§aC§f] 丹药-§a练气§f丹\n\n修为达标吃完后可以突破境界\n\n§r§4限制：（凡人-练气后期）\n\n§r§7食用后 ：\n§9突破最大境界"
+        "value": "§r§b[C] §f练气丹§r\n§r§f§l品质: §f§l普通§r\n§r§f§l类型: 丹药§r\n§r\n§r§f修为达标吃完后可以突破境界§r\n§r\n§r§f§l适用境界: 凡人至练气后期§r\n§r§f§l药效: 尝试突破境界§r"
       },
       "minecraft:max_stack_size": 64,
       "minecraft:glint": true,

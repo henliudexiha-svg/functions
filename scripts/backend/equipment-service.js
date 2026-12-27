@@ -1,3 +1,5 @@
+import { equipmentStats } from "./equipment-quality.js";
+import { qualityCode } from "./item-quality.js";
 import {
   EntityTypes, EquipmentSlot, GameMode, ItemLockMode, ItemStack, ItemTypes,
   PlayerInventoryType, system, world,
@@ -48,6 +50,13 @@ const meleeWear = new Map();
 /** @type {Map<string, { display: Stack, tick: number }>} */
 const rangedLaunches = new Map();
 
+function itemDetails(raw) {
+  const kind = raw.kind?.replace(/§./g, "").trim() || undefined;
+  const description = Array.isArray(raw.description) ? raw.description : (raw.description ?? "").split(/\n/);
+  if (kind && (kind.length > 12 || /[\r\n]/.test(kind))) throw new Error("物品类型限 12 字");
+  return { kind, rarity: raw.rarity, description: description.map(line => line.trim()).filter(Boolean) };
+}
+
 /** @param {any} raw @returns {WeaponSpec} */
 function validateWeapon(raw) {
   if (!raw || typeof raw !== "object") throw new Error("需要提供武器定义。");
@@ -65,7 +74,7 @@ function validateWeapon(raw) {
   if (projectile && (display !== item || cooldown !== 0)) throw new Error("投射武器须使用原物品展示且冷却为 0。");
 
   const stats = normalizeAttributes(raw.stats ?? extractDefaultStats(raw));
-  return { item, type, name: name.trim(), cooldown, display, skill, projectile, data, stats, displayName: raw.displayName ?? name.trim() };
+  return { ...itemDetails(raw), item, type, name: name.trim(), cooldown, display, skill, projectile, data, stats, displayName: raw.displayName ?? name.trim() };
 }
 
 /** @param {any} raw @returns {ArmorSpec} */
@@ -75,7 +84,7 @@ function validateArmor(raw) {
   if (typeof item !== "string" || !IDENTIFIER.test(item)) throw new Error("防具物品 ID 格式无效。");
   if (typeof name !== "string" || !name.trim() || name.length > 255) throw new Error("防具名称需为 1-255 个字符。");
   const stats = normalizeAttributes(raw.stats ?? extractDefaultStats(raw));
-  return { item, type, name: name.trim(), stats };
+  return { ...itemDetails(raw), item, type, name: name.trim(), stats };
 }
 
 /** 兼容旧版 defaultAttack / defaultDefense 等平铺字段 */
@@ -182,6 +191,10 @@ export function equippedWeapon(player) {
       weapon = undefined;
     }
   }
+  if (weapon && item) {
+    const stats = equipmentStats(item, weapon.stats);
+    if (stats !== weapon.stats) weapon = { ...weapon, stats };
+  }
   return { inventory, item, weapon: weapon ?? EMPTY_WEAPON };
 }
 
@@ -200,9 +213,9 @@ export function aggregateEquipmentStats(player, weapon = equippedWeapon(player).
   addStats(weapon.stats);
   const eq = player.getComponent("minecraft:equippable");
   for (const slot of ARMOR_SLOTS) {
-    const id = eq?.getEquipment(slot)?.typeId;
-    const armor = id ? getArmor(id) : undefined;
-    if (armor) addStats(armor.stats);
+    const stack = eq?.getEquipment(slot);
+    const armor = stack ? getArmor(stack.typeId) : undefined;
+    if (armor) addStats(equipmentStats(stack, armor.stats));
   }
   return total;
 }
@@ -309,8 +322,10 @@ export function refreshDisplay(player, { inventory, item, weapon }, trial, disar
   const melee = !trial && !disarmed && !weapon.projectile && !weapon.skill && weapon.type !== 0
     && item?.maxAmount === 1 ? item.getComponent("minecraft:durability") : undefined;
 
-  if (equipNative && matchesRangedDisplay(current, item)) return;
-  if (!equipNative && isDisplay && current.typeId === type && (current.nameTag || undefined) === (name || undefined)) {
+  const sourceQuality = !trial && !disarmed && weapon.type && item ? qualityCode(item) : undefined;
+  const sameQuality = !current || qualityCode(current) === sourceQuality;
+  if (equipNative && matchesRangedDisplay(current, item) && sameQuality) return;
+  if (!equipNative && sameQuality && isDisplay && current.typeId === type && (current.nameTag || undefined) === (name || undefined)) {
     const durability = current.getComponent("minecraft:durability");
     if (melee && melee.maxDurability > 0 && durability && durability.maxDurability > 0 && current.maxAmount === 1) {
       if (matchesMeleeDisplay(current, item)) return;
@@ -340,6 +355,7 @@ export function refreshDisplay(player, { inventory, item, weapon }, trial, disar
     const enchantable = display.getComponent("minecraft:enchantable");
     if (unbreaking && enchantable?.canAddEnchantment(unbreaking)) enchantable.addEnchantment(unbreaking);
   }
+  if (!equipNative && sourceQuality) display.setLore(item.getLore());
   display.lockMode = ItemLockMode.slot;
   display.keepOnDeath = true;
   if (!equipNative && name) display.nameTag = name;
@@ -606,4 +622,43 @@ export function initEquipmentService() {
       if (i !== WEAPON_SLOT && !inventory.getItem(WEAPON_SLOT)) inventory.moveItem(i, WEAPON_SLOT, inventory);
     }
   });
+}
+
+// 第一格是系统展示位。只有与上阵原件存在明确关联的副本才能用于品质编辑。
+export function heldQualityItem(player) {
+  const selected = player.selectedSlotIndex;
+  const inventory = player.getComponent("minecraft:inventory")?.container;
+  const held = inventory?.getItem(selected);
+  if (!held) throw new Error("请先手持有属性的物品");
+  let slot = selected;
+  let stack = held;
+  let display;
+  if (selected === DISPLAY_SLOT && held.lockMode === ItemLockMode.slot) {
+    slot = WEAPON_SLOT;
+    stack = inventory.getItem(slot);
+    if (!stack || !(matchesMeleeDisplay(held, stack) || matchesRangedDisplay(held, stack))) {
+      throw new Error("无法确认展示品原件，请将实际装备放在其他快捷栏格并手持");
+    }
+    display = held;
+  }
+  const definition = getWeapon(stack.typeId) ?? getArmor(stack.typeId);
+  return { selected, slot, stack, display, inventory, definition };
+}
+
+export function writeHeldQualityItem(target, next) {
+  const { inventory, slot, stack, display } = target;
+  if (!display) {
+    inventory.setItem(slot, next);
+    return;
+  }
+  const replica = display.clone();
+  replica.setLore(next.getLore());
+  replica.nameTag = isRangedDisplay(display) ? next.nameTag : next.nameTag?.split("\n")[0] || target.definition.displayName;
+  inventory.setItem(slot, next);
+  try {
+    inventory.setItem(DISPLAY_SLOT, replica);
+  } catch (error) {
+    inventory.setItem(slot, stack);
+    throw error;
+  }
 }
