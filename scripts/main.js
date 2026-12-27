@@ -3,7 +3,7 @@ import { initCraftingService, tickCrafting } from "./backend/crafting-service.js
 import { initBridgeService } from "./backend/bridge-service.js";
 import {
   applyHazardDamage, clearCombatSession, initCombatService,
-  isEntityAlive, protectNativeHealth, stepRayShots,
+  defeatPlayer, protectNativeHealth, stepRayShots,
 } from "./backend/combat-service.js";
 import { initConsumableService } from "./backend/consumable-service.js";
 import { initDefinitionService } from "./backend/definition-service.js";
@@ -14,6 +14,7 @@ import {
   aggregateEquipmentStats, equippedWeapon, initEquipmentService,
   refreshDisplay, syncMeleeDisplay,
 } from "./backend/equipment-service.js";
+import { initPlayerScores } from "./backend/player-scores.js";
 import { applyComputedStats, getProfile, unloadProfile } from "./backend/player-state.js";
 import { initQuestService, unloadQuestState } from "./backend/quest-service.js";
 import { computePlayerStats } from "./backend/stat-pipeline.js";
@@ -33,6 +34,7 @@ import { ensureMenuItem, initUnifiedMenu } from "./frontend/unified-menu.js";
  */
 
 // 1. 装配后端服务
+world.afterEvents.worldLoad.subscribe(initPlayerScores);
 initTechniqueService();
 initEquipmentService();
 initConsumableService();
@@ -54,7 +56,13 @@ initEditorsAndCommands();
  * @param {number} onlineCount
  */
 function syncPlayer(player, peerGroups, onlineCount) {
-  if (!player.isValid || !isEntityAlive(player)) return;
+  if (!player.isValid || (player.getComponent("minecraft:health")?.currentValue ?? 0) <= 0) return;
+  const profile = getProfile(player);
+  // 命令方块也可以扣血，归零时走与战斗相同的结算。
+  if (profile.hp <= 0) {
+    defeatPlayer(player, "生命耗尽");
+    return;
+  }
   protectNativeHealth(player);
   const weakness = player.getEffect("minecraft:weakness");
   if (weakness?.amplifier === 1 && weakness.duration < 0) player.removeEffect("minecraft:weakness");
@@ -62,7 +70,6 @@ function syncPlayer(player, peerGroups, onlineCount) {
   syncMeleeDisplay(player);
   ensureMenuItem(player);
 
-  const profile = getProfile(player);
   const gear = equippedWeapon(player);
   const trial = isInTrial(player.id);
   const disarmed = profile.disarmTicks > 0;
@@ -74,12 +81,12 @@ function syncPlayer(player, peerGroups, onlineCount) {
     treasureId: profile.treasure,
     treasureItem: profile.treasureItem,
     technique: getTechnique(profile.technique, profile.techniqueItem),
-    learningTechnique: profile.learningTechnique,
+    learningTechnique: profile.learningTechnique || profile.techniqueRemaining > 0,
     techniquePeers: Math.max(1, peers.length),
     onlineCount,
     equipmentStats: aggregateEquipmentStats(player, gear.weapon),
     buffs: profile.buffs,
-    extraStats: profile.extraStats,
+    extraStats: { ...profile.extraStats, attack: profile.attackPlus },
   });
 
   applyComputedStats(player, computed, disarmed && !trial ? 99 : gear.weapon.type);

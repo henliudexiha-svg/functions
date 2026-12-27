@@ -273,7 +273,11 @@ export function startLearningTechnique(player) {
  */
 export function tickTechniqueLearning(player) {
   const profile = getProfile(player);
-  if (!profile.learningTechnique) return;
+  // 命令方块可直接设置 gf 和 gftime，保留倒计时归零时的领悟结算。
+  if (!profile.learningTechnique) {
+    if (profile.techniqueRemaining <= 0) return;
+    profile.learningTechnique = true;
+  }
   const spec = getTechnique(profile.technique, profile.techniqueItem);
   if (!spec) {
     profile.learningTechnique = false;

@@ -1,12 +1,12 @@
-import { world } from "@minecraft/server";
+import { bindPlayerScores } from "./player-scores.js";
 import { eventBus } from "../core/event-bus.js";
-import { clampInt32, readJsonProperty, readMirrorScore, writeJsonProperty, writeMirrorScore } from "../core/storage.js";
+import { readJsonProperty, readMirrorScore, writeJsonProperty, writeMirrorScore } from "../core/storage.js";
 import { ATTRIBUTE_SCHEMAS } from "../data/attributes.js";
 import { getRealm } from "../data/realms.js";
 
 /**
- * 玩家档案管理（唯一真值存储在 Player DynamicProperty 中）。
- * 首次加载时可从旧计分板迁移历史进度；运行时仅向已有计分板单向镜像，供外部剧情只读。
+ * 玩家数值读写计分板，复杂数据保存在玩家动态属性中。
+ * 旧档数值在首次加载时迁移。基础、最终属性及任务摘要为脚本输出。
  *
  * @typedef {"healthRegen" | "manaRegen" | "attack" | "defense"} BuffKind
  * @typedef {{ power: number, remaining: number }} TimedBuff
@@ -38,6 +38,7 @@ import { getRealm } from "../data/realms.js";
  *   crafts?: Record<string, { level: number, exp: number, batchId: number }>,
  *   hudMode: HudMode,
  *   buffs: Partial<Record<BuffKind, TimedBuff>>,
+ *   attackPlus: number,
  *   extraStats: Record<string, number>,
  *   lastCombat: { damage: number, lifeSteal: number, ttl: number },
  * }} PlayerProfile
@@ -45,7 +46,6 @@ import { getRealm } from "../data/realms.js";
 
 const PROFILE_KEY = "gold:profile_v2";
 const SNAPSHOT_KEY = "gold:snapshot_v2";
-const WORLD_UID_KEY = "gold:next_uid";
 const PROFILE_VERSION = 2;
 
 /** @type {Map<string, PlayerProfile>} */
@@ -55,123 +55,59 @@ const computedCache = new Map();
 /** @type {Map<string, Record<string, number>>} */
 const lastNotifiedStats = new Map();
 
-/** 分配递增唯一玩家编号 */
-function allocateUid() {
-  const current = Number(world.getDynamicProperty(WORLD_UID_KEY) ?? 0) + 1;
-  world.setDynamicProperty(WORLD_UID_KEY, current);
-  return current;
-}
-
 /**
- * 创建新玩家默认档案（若旧计分板已有数据则平滑迁移一次）。
- * @param {import("@minecraft/server").Player} player
- * @returns {PlayerProfile}
- */
-function createInitialProfile(player) {
-  const legacyRealm = readMirrorScore(player, "dj");
-  const hasLegacy = legacyRealm !== undefined;
-  const realm = hasLegacy ? Math.max(0, legacyRealm) : 0;
-  const realmDef = getRealm(realm);
-  const uid = readMirrorScore(player, "uuid") ?? allocateUid();
-
-  return {
-    version: PROFILE_VERSION,
-    uid,
-    realm,
-    exp: readMirrorScore(player, "jy") ?? 0,
-    miasma: readMirrorScore(player, "zq") ?? 0,
-    hp: readMirrorScore(player, "hp") ?? realmDef.stats.maxHealth ?? 200,
-    mana: readMirrorScore(player, "ll") ?? 0,
-    shield: readMirrorScore(player, "shxs") ?? 0,
-    spiritStone: readMirrorScore(player, "ls") ?? 100,
-    gold: readMirrorScore(player, "yj") ?? 0,
-    days: readMirrorScore(player, "day") ?? 0,
-    treasure: readMirrorScore(player, "tdqw") ?? 0,
-    technique: readMirrorScore(player, "gf") ?? 0,
-    techniqueRemaining: readMirrorScore(player, "gftime") ?? 0,
-    learningTechnique: player.hasTag("gf"),
-    disarmTicks: readMirrorScore(player, "wqjx") ?? 0,
-    questDone: readMirrorScore(player, "rw") ?? 0,
-    questCurrent: readMirrorScore(player, "rwa") ?? 0,
-    storyDone: readMirrorScore(player, "jq") ?? 0,
-    storyTarget: readMirrorScore(player, "jqa") ?? 0,
-    hudMode: "personal",
-    buffs: {},
-    extraStats: {},
-    lastCombat: { damage: 0, lifeSteal: 0, ttl: 0 },
-  };
-}
-
-/**
- * 读取或初始化玩家档案。
+ * 旧版 DP 中的数值字段只迁移一次。迁移完成后保存的档案不再含这些字段。
  * @param {import("@minecraft/server").Player} player
  * @returns {PlayerProfile}
  */
 export function getProfile(player) {
-  let profile = cache.get(player.id);
-  if (profile) return profile;
+  const cached = cache.get(player.id);
+  if (cached) return cached;
 
   const saved = readJsonProperty(player, PROFILE_KEY, null);
-  const hasProfile = saved && typeof saved === "object" && saved.version === PROFILE_VERSION;
-  if (hasProfile) {
-    profile = {
-      ...createInitialProfile(player),
-      ...saved,
-      buffs: saved.buffs && typeof saved.buffs === "object" ? saved.buffs : {},
-      extraStats: saved.extraStats && typeof saved.extraStats === "object" ? saved.extraStats : {},
-      lastCombat: saved.lastCombat && typeof saved.lastCombat === "object"
-        ? saved.lastCombat
-        : { damage: 0, lifeSteal: 0, ttl: 0 },
-    };
-  } else {
-    profile = createInitialProfile(player);
-  }
-  // 正常死亡在复活前就已写回正数生命。只修复首次读档时遗留的异常值，
-  // 避免对旧存档追加死亡惩罚，也不干扰运行中的扣血与保命判定。
-  const stuck = !Number.isFinite(profile.hp) || profile.hp <= 0;
-  if (stuck) profile.hp = 1;
-  if (!hasProfile || stuck) writeJsonProperty(player, PROFILE_KEY, profile);
+  const data = saved?.version === PROFILE_VERSION ? saved : {};
+  const profile = /** @type {PlayerProfile} */ ({
+    version: PROFILE_VERSION,
+    hudMode: "personal",
+    questDone: readMirrorScore(player, "rw") ?? 0,
+    questCurrent: readMirrorScore(player, "rwa") ?? 0,
+    learningTechnique: player.hasTag("gf"),
+    ...data,
+    buffs: data.buffs && typeof data.buffs === "object" ? data.buffs : {},
+    extraStats: data.extraStats && typeof data.extraStats === "object" ? data.extraStats : {},
+    lastCombat: data.lastCombat && typeof data.lastCombat === "object"
+      ? data.lastCombat : { damage: 0, lifeSteal: 0, ttl: 0 },
+  });
+  bindPlayerScores(player, profile);
+  saveProfile(player, profile);
   cache.set(player.id, profile);
   return profile;
 }
 
 /**
- * 持久化玩家档案到 DynamicProperty。
+ * 只持久化复杂数据。数值字段由 bindPlayerScores 的访问器实时读写。
  * @param {import("@minecraft/server").Player} player
  * @param {PlayerProfile} [profile]
  */
 export function saveProfile(player, profile = getProfile(player)) {
-  profile.hp = clampInt32(profile.hp);
-  profile.mana = clampInt32(Math.max(0, profile.mana));
-  profile.shield = clampInt32(Math.max(0, profile.shield));
-  profile.exp = clampInt32(Math.max(0, profile.exp));
-  profile.spiritStone = clampInt32(Math.max(0, profile.spiritStone));
-  profile.gold = clampInt32(Math.max(0, profile.gold));
   writeJsonProperty(player, PROFILE_KEY, profile);
 }
 
 /**
- * 重置玩家档案到初始凡人状态（保留 uid）。
+ * 重置修行与永久加成，保留编号、货币、天数与剧情进度。
  * @param {import("@minecraft/server").Player} player
  */
 export function resetProfile(player) {
-  const prev = getProfile(player);
-  const fresh = createInitialProfile(player);
-  fresh.uid = prev.uid;
-  fresh.realm = 0;
-  fresh.exp = 0;
-  fresh.miasma = 0;
-  fresh.hp = 200;
-  fresh.mana = 0;
-  fresh.shield = 0;
-  fresh.treasure = 0;
-  fresh.technique = 0;
-  fresh.techniqueRemaining = 0;
-  fresh.learningTechnique = false;
-  fresh.buffs = {};
-  cache.set(player.id, fresh);
-  saveProfile(player, fresh);
-  return fresh;
+  const profile = getProfile(player);
+  Object.assign(profile, {
+    realm: 0, exp: 0, miasma: 0, hp: getRealm(0).stats.maxHealth, mana: 0, shield: 0,
+    treasure: 0, treasureItem: undefined, technique: 0, techniqueItem: undefined,
+    techniqueRemaining: 0, learningTechnique: false, disarmTicks: 0,
+    hudMode: "personal", buffs: {}, extraStats: {}, attackPlus: 0,
+    lastCombat: { damage: 0, lifeSteal: 0, ttl: 0 },
+  });
+  saveProfile(player, profile);
+  return profile;
 }
 
 /** @param {string} playerId */
@@ -214,21 +150,8 @@ export function applyComputedStats(player, stats, weaponType) {
     eventBus.emit("player:attributesChanged", { player, changes });
   }
 
-  // 单向只读镜像到计分板（仅对外部剧情/地图兼容）
-  const realmDef = getRealm(profile.realm);
-  writeMirrorScore(player, "hp", profile.hp);
-  writeMirrorScore(player, "ll", profile.mana);
-  writeMirrorScore(player, "shxs", profile.shield);
-  writeMirrorScore(player, "dj", profile.realm);
-  writeMirrorScore(player, "jy", profile.exp);
-  writeMirrorScore(player, "jy2", realmDef.expRequired);
-  writeMirrorScore(player, "ls", profile.spiritStone);
-  writeMirrorScore(player, "yj", profile.gold);
-  writeMirrorScore(player, "tdqw", profile.treasure);
-  writeMirrorScore(player, "gf", profile.technique);
-  writeMirrorScore(player, "gftime", profile.techniqueRemaining);
-  writeMirrorScore(player, "day", profile.days);
-  writeMirrorScore(player, "zq", profile.miasma);
+  // 仅输出派生值，永远不回写命令方块可修改的计分项。
+  writeMirrorScore(player, "jy2", getRealm(profile.realm).expRequired);
   writeMirrorScore(player, "wqlx", weaponType);
   for (const schema of ATTRIBUTE_SCHEMAS) {
     if (schema.mirrorBase) writeMirrorScore(player, schema.mirrorBase, stats.base[schema.id]);
@@ -248,6 +171,7 @@ export const SNAPSHOT_FIELDS = Object.freeze([
   ["miasma", "瘴气"],
   ["spiritStone", "灵石"],
   ["gold", "耀金"],
+  ["attackPlus", "永久攻击加成"],
   ["treasure", "筑基奇物"],
   ["technique", "功法"],
   ["days", "修道天数"],

@@ -1,14 +1,16 @@
+import { createScoreboard } from "./scoreboard.mjs";
 import { registerHooks } from "node:module";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 // 隔离这组模拟世界和事件订阅，允许和合成测试在同一进程运行。
 const server = `
-  export const world = { scoreboard: { getObjective() {} } }, system = {},
+  export const world = {}, system = {},
     GameMode = {}, EquipmentSlot = {}, EntityTypes = {}, ItemLockMode = {},
+    CommandPermissionLevel = {}, CustomCommandSource = {}, CustomCommandStatus = {}, PlayerPermissionLevel = {},
     ItemStack = {}, ItemTypes = {}, PlayerInventoryType = {};
 `;
-const ui = "export const ActionFormData = {}, ModalFormData = {}, FormCancelationReason = {};";
+const ui = "export const ActionFormData = {}, MessageFormData = {}, ModalFormData = {}, FormCancelationReason = {};";
 const hook = registerHooks({ resolve(name, ctx, next) {
   const shim = name === "@minecraft/server" ? server : name === "@minecraft/server-ui" ? ui : undefined;
   if (shim) return { url: "data:text/javascript," + encodeURIComponent(shim), shortCircuit: true };
@@ -32,8 +34,9 @@ function properties() {
   return { getDynamicProperty: key => data.get(key), setDynamicProperty: (key, value) => data.set(key, value) };
 }
 let complete;
+system.runTimeout = fn => fn();
 system.beforeEvents = { startup: { subscribe() {} } };
-Object.assign(world, properties(), { afterEvents: {
+Object.assign(world, properties(), { scoreboard: createScoreboard(), afterEvents: {
   worldLoad: { subscribe() {} }, itemCompleteUse: { subscribe(fn) { complete = fn; } },
 } });
 initQualityStore(world);
@@ -48,7 +51,7 @@ class Stack {
 }
 
 function setup(id, hp, mana) {
-  const player = { ...properties(), id, isValid: true, hasTag: () => false,
+  const player = { ...properties(), id, isValid: true, hasTag: tag => tag === "初始化",
     sendMessage(text) { this.message = text; },
     playSound() {},
     onScreenDisplay: { setTitle() {}, setActionBar(text) { player.hud = text; } },

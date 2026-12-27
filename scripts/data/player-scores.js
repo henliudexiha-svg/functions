@@ -1,0 +1,20 @@
+/** 玩家可直接修改的计分项。生命和编号的初值取决于境界和世界进度。 */
+export const PLAYER_SCORES = Object.freeze({
+  uid: "uuid",
+  realm: "dj",
+  hp: "hp",
+  mana: "ll",
+  shield: "shxs",
+  exp: "jy",
+  miasma: "zq",
+  spiritStone: "ls",
+  gold: "yj",
+  days: "day",
+  treasure: "tdqw",
+  technique: "gf",
+  techniqueRemaining: "gftime",
+  disarmTicks: "wqjx",
+  storyDone: "jq",
+  storyTarget: "jqa",
+  attackPlus: "atk_plus",
+});

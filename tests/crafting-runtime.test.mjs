@@ -1,3 +1,4 @@
+import { createScoreboard } from "./scoreboard.mjs";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -84,7 +85,7 @@ function put(p, contents = [], typeId = "minecraft:dropper") {
 }
 Object.setPrototypeOf(world, Props.prototype);
 Object.assign(world, new Props(), {
-  getDimension: () => dim, scoreboard: { getObjective() {} },
+  getDimension: () => dim, scoreboard: createScoreboard(),
   afterEvents: { worldLoad: { subscribe(fn) { reload = fn; } }, playerLeave: { subscribe() {} } },
   structureManager: {
     createFromWorld(id, d, p) { structures.set(id, d.getBlock(p).container.slots.map(s => s?.clone())); },
