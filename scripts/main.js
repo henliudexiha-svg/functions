@@ -40,6 +40,7 @@ initCombatService();
 initWorldService();
 initBridgeService();
 initDefinitionService();
+initQuestService();
 
 // 2. 装配前端表现层与统一表单交互
 initFeedbackRenderer();
