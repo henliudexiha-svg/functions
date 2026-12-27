@@ -225,6 +225,9 @@ export function defeatPlayer(player, cause) {
  */
 export function applyDamage(target, hit, cause, killer) {
   const hp = getEntityHp(target);
+  if (killer?.typeId === "minecraft:player" && hp > 0 && hit.damage > 0) {
+    eventBus.emit("combat:damage", { player: killer, amount: Math.min(hp, hit.damage) });
+  }
   if (isPlayer(target)) {
     const profile = getProfile(target);
     profile.shield = hit.shield;
@@ -238,7 +241,7 @@ export function applyDamage(target, hit, cause, killer) {
     setEntityHp(target, hp - hit.damage);
     if (hp - hit.damage <= 0) {
       eventBus.emit("mob:killed", {
-        entity: target,
+        entity: target, mob: target.typeId, name: target.nameTag,
         killer: killer?.typeId === "minecraft:player" ? killer : undefined,
       });
     }

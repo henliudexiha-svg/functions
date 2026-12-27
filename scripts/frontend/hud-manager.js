@@ -246,10 +246,10 @@ export function renderPlayerHud(player, peers) {
   if (profile.hudMode === "status") {
     const peerNames = peers.filter((p) => p.id !== player.id).map((p) => p.name).join("§7, §f");
     const questOverview = getQuestOverview(player);
-    const questLine = questOverview.totalCount === 0
-      ? "§6▪ 任务: §7暂无任务"
+    const questLine = questOverview.mainCount === 0
+      ? "§6▪ 主线: §7暂无主线"
       : questOverview.current
-        ? `§6▪ 主线: §f${questOverview.current.name} §7(${questOverview.currentProgress}/${questOverview.current.objective.target})`
+        ? `§6▪ 主线: §f${questOverview.current.name} §7(${questOverview.currentProgress})`
         : "§6▪ 主线: §a已全部完成";
     const text = renderLines(PANEL_TEMPLATES.status, {
       name: player.name,
@@ -270,17 +270,18 @@ export function renderPlayerHud(player, peers) {
   }
 
   if (profile.hudMode === "quest") {
-    const accepted = getAcceptedQuests(player);
-    const overview = getQuestOverview(player);
+    const all = getAcceptedQuests(player);
+    const accepted = all.filter(v => v.tracked);
+    const overview = getQuestOverview(player, all);
     const MAX_LINES = 4;
-    const lines = accepted.slice(0, MAX_LINES).map(({ quest, progress, status }) => {
+    const lines = accepted.slice(0, MAX_LINES).map(({ quest, summary, status }) => {
       const typeLabel = quest.type === "main" ? "§6主线" : "§b支线";
-      const progressText = `${progress}/${quest.objective.target}`;
+      const progressText = summary;
       return status === "claimable"
         ? `${typeLabel} §f${quest.name} §a✔可领取`
         : `${typeLabel} §f${quest.name} §7${progressText}`;
     });
-    if (!lines.length) lines.push("§7暂无已接受任务，请在主菜单·任务系统中接受");
+    if (!lines.length) lines.push("§7暂无追踪任务，可在任务中心开启追踪");
     const text = renderLines(PANEL_TEMPLATES.quest, {
       name: player.name,
       questLines: lines.join("\n"),

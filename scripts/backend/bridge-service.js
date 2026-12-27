@@ -4,7 +4,7 @@ import { grantCultivation, grantCurrency, requestBreakthrough } from "./cultivat
 import { saveArmorSpec, saveWeaponSpec } from "./equipment-service.js";
 import { MAX_DROP_AMOUNT, spawnItemStacks } from "./item-drops.js";
 import { getProfile, resetProfile, saveProfile } from "./player-state.js";
-import { acceptQuest, claimQuestReward, resetQuests } from "./quest-service.js";
+import { acceptQuest, claimQuestReward, recordQuestEvent, resetQuests } from "./quest-service.js";
 import { buyShopItem, sellAllShopItems, sellShopItem } from "./shop-service.js";
 import { startLearningTechnique } from "./technique-service.js";
 
@@ -109,6 +109,9 @@ export function initBridgeService() {
       case "gold:reset_player":
         resetProfile(player);
         resetQuests(player);
+        break;
+      case "gold:quest_event":
+        recordQuestEvent(player, { kind: "event", event: message.trim() });
         break;
       case "gold:quest_claim":
         claimQuestReward(player, Number(message) || 0);

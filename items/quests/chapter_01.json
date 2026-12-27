@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.130",
+  "minecraft:item": {
+    "description": { "identifier": "gold:quest_chapter_01" },
+    "components": {
+      "minecraft:icon": "paper",
+      "minecraft:display_name": { "value": "主线配置 · 第一章" },
+      "gold:main_quests": {
+        "chapter": 1,
+        "name": "第一章",
+        "quests": []
+      }
+    }
+  }
+}

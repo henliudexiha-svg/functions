@@ -16,7 +16,7 @@ import {
 } from "./backend/equipment-service.js";
 import { initPlayerScores } from "./backend/player-scores.js";
 import { applyComputedStats, getProfile, unloadProfile } from "./backend/player-state.js";
-import { initQuestService, unloadQuestState } from "./backend/quest-service.js";
+import { getQuestState, initQuestService, tickQuests, unloadQuestState } from "./backend/quest-service.js";
 import { computePlayerStats } from "./backend/stat-pipeline.js";
 import {
   getTechnique, groupTechniquePeers, initTechniqueService, tickTechniqueLearning,
@@ -103,6 +103,8 @@ world.afterEvents.playerLeave.subscribe(({ playerId }) => {
 
 world.afterEvents.playerSpawn.subscribe(({ player }) => {
   clearCombatSession(player.id);
+  try { getQuestState(player); }
+  catch (error) { console.warn("[任务] " + player.name + " " + error); }
   const all = world.getPlayers();
   syncPlayer(player, groupTechniquePeers(all), all.length);
 });
@@ -134,6 +136,8 @@ scheduler.every("world_and_cultivation_second", 20, () => {
     tickPlayerSecond(player);
     tickTechniqueLearning(player);
     tickTrialSecond(player, applyHazardDamage);
+    try { tickQuests(player); }
+    catch (error) { console.warn("[任务] " + player.name + " " + error); }
   }
   tickWorldSecond();
 });

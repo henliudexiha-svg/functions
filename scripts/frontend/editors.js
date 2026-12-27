@@ -1,3 +1,4 @@
+import { openQuestEditor } from "./quest-editor.js";
 import { openCraftingEditor, openQualityEditor } from "./crafting-editor.js";
 import {
   CustomCommandParamType, EquipmentSlot, PlayerPermissionLevel, system, world,
@@ -184,6 +185,11 @@ export function initEditorsAndCommands() {
   system.beforeEvents.startup.subscribe(({ customCommandRegistry }) => {
     customCommandRegistry.registerEnum(ACTION_ENUM, ["save", "load"]);
     customCommandRegistry.registerEnum(SEE_MODE_ENUM, ["cur", "hold"]);
+
+    customCommandRegistry.registerCommand({
+      name: "gold:bugrw", description: "任务编辑器",
+      permissionLevel: CommandPermissionLevel.Admin, cheatsRequired: false,
+    }, (origin) => runPlayerCommand(origin, "任务编辑器", true, openQuestEditor));
 
     customCommandRegistry.registerCommand({
       name: "gold:craft", description: "自定义合成管理",

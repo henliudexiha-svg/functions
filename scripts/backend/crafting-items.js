@@ -14,7 +14,7 @@ export function planDrops(samples, result, types = [], codes = {}) {
   function add(side, slot, item, n, code) {
     const output = code ? makeOutput(item, code, item.amount) : item;
     const index = item.maxAmount > 1 ? groups.findIndex((g, i) =>
-      g.code === code && outputs[i].typeId === output.typeId && output.isStackableWith(outputs[i])) : -1;
+      g.side === side && g.code === code && outputs[i].typeId === output.typeId && output.isStackableWith(outputs[i])) : -1;
     if (index >= 0) groups[index].amount += item.amount * n;
     else {
       outputs.push(output);

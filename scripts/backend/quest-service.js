@@ -1,256 +1,246 @@
-import { ItemStack, ItemTypes } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import { eventBus } from "../core/event-bus.js";
-import { readJsonProperty, writeJsonProperty, writeMirrorScore } from "../core/storage.js";
-import { spawnItemStacks } from "./item-drops.js";
-import { QUESTS, getQuest } from "../data/quests.js";
-import { grantCultivation, grantCurrency } from "./cultivation-service.js";
+import { writeMirrorScore } from "../core/storage.js";
 import { getProfile, saveProfile } from "./player-state.js";
-import {
-  canAcceptQuest, createQuestState, formatQuestProgress, getAcceptedQuestList,
-  getCurrentMainQuest, getQuestProgress, getQuestStatus, isQuestClaimable, normalizeQuestState, questMobKey,
-} from "./quest-rules.js";
+import { catalog, initQuestStore, put, resolveSide } from "./quest-store.js";
+import { countEvent, evaluate } from "./quest-rules.js";
+import { currentMain, finish, migrate, newRun, stageOf } from "./quest-progress.js";
+import { checkRewards, context, execute, grantRewards, withSubmission } from "./quest-rewards.js";
+import { driveStory, stageView } from "./quest-stages.js";
 
-/**
- * 任务系统后端领域服务。
- * 真值存储在 Player DynamicProperty（gold:quests_v2）；
- * 主线任务完成并领奖后自动解锁并接受下一个；支线任务可同时接受多个。
- * 档案 questDone/questCurrent 仅作兼容摘要，单向镜像到旧计分板 rw/rwa 供外部剧情只读。
- *
- * @typedef {import("./quest-rules.js").QuestState} QuestState
- * @typedef {import("./quest-rules.js").QuestContext} QuestContext
- */
-
-const QUEST_KEY = "gold:quests_v2";
-
-/** @type {Map<string, QuestState>} */
+const KEY = "gold:quests_v3";
 const cache = new Map();
+const main = state => currentMain(state, catalog.mains);
+const notice = (player, text) => eventBus.emit("ui:notice", { player, text: "§e[任务] " + text });
 
-/**
- * 读取或初始化玩家任务状态。
- * @param {import("@minecraft/server").Player} player
- * @returns {QuestState}
- */
+function summary(player, state) {
+  const p = getProfile(player);
+  const done = state.claimed.length + Number(Boolean(state.legacyMain));
+  const current = main(state)?.id ?? 0;
+  if (p.questDone !== done || p.questCurrent !== current) {
+    p.questDone = done;
+    p.questCurrent = current;
+    saveProfile(player, p);
+  }
+  writeMirrorScore(player, "rw", done);
+  writeMirrorScore(player, "rwa", current);
+}
+
+function save(player, state) {
+  try { put(player, KEY, state); }
+  catch (error) {
+    cache.delete(player.id);
+    throw error;
+  }
+}
+
+function start(player, state, q) {
+  state.runs[q.id] = newRun(q);
+  state.paused = state.paused.filter(id => id !== q.id);
+  save(player, state);
+  execute(player, q.onAccept);
+  eventBus.emit("quest:accepted", { player, quest: q });
+}
+
 export function getQuestState(player) {
-  let state = cache.get(player.id);
-  if (state) return state;
-  state = normalizeQuestState(readJsonProperty(player, QUEST_KEY, null), QUESTS);
-  cache.set(player.id, state);
-  syncQuestSummary(player, state);
+  const entry = cache.get(player.id);
+  if (!catalog.revision && !catalog.error) throw new Error("任务数据尚未载入");
+  if (catalog.error) throw new Error(catalog.error);
+  if (entry?.revision === catalog.revision) return entry.state;
+  const raw = entry ? undefined : player.getDynamicProperty(KEY);
+  const state = entry?.state ?? (raw === undefined
+    ? migrate(JSON.parse(player.getDynamicProperty("gold:quests_v2") ?? "null"), catalog.sides)
+    : JSON.parse(raw));
+  if (!state?.runs || !Array.isArray(state.claimed) || !Array.isArray(state.completed)) {
+    throw new Error("任务存档异常，已保留原记录");
+  }
+  let changed = !entry && raw === undefined;
+  for (const id of Object.keys(state.runs).map(Number)) {
+    if (id >= 101 && id <= 999999 && !catalog.sides.has(id)) {
+      changed = true;
+      delete state.runs[id];
+      state.hidden = state.hidden.filter(n => n !== id);
+    }
+  }
+  if (changed) save(player, state);
+  cache.set(player.id, { state, revision: catalog.revision });
+  const q = main(state);
+  if (q && !state.runs[q.id]) start(player, state, q);
+  summary(player, state);
   return state;
 }
 
-/**
- * 持久化任务状态并同步兼容摘要。
- * @param {import("@minecraft/server").Player} player
- * @param {QuestState} [state]
- */
-export function saveQuestState(player, state = getQuestState(player)) {
-  writeJsonProperty(player, QUEST_KEY, state);
-  syncQuestSummary(player, state);
+function active(state) {
+  const current = main(state);
+  const list = current ? [current] : [];
+  for (const [id, run] of Object.entries(state.runs)) {
+    const q = resolveSide(Number(id), run.version);
+    if (q) list.push(q);
+  }
+  return list;
 }
 
-/**
- * 从玩家档案提取任务判定上下文。
- * @param {import("@minecraft/server").Player} player
- * @returns {QuestContext}
- */
-export function getQuestContext(player) {
-  const profile = getProfile(player);
-  return {
-    realm: profile.realm,
-    technique: profile.technique,
-    treasure: profile.treasure,
-    days: profile.days,
-    spiritStone: profile.spiritStone,
-    exp: profile.exp,
-  };
+function blocked(q, state, ctx) {
+  if (q.type === "main") return "请先完成前置主线";
+  if (!q.published) return "已下架";
+  const remaining = Math.ceil(((state.cooldowns[q.id] ?? 0) - Date.now()) / 1000);
+  if (remaining > 0) return "冷却剩余 " + remaining + " 秒";
+  const missing = evaluate({ objectives: q.conditions }, ctx).rows.filter(r => !r.done);
+  return missing.length ? "接取条件：" + missing.map(r => r.text).join("、") : "";
 }
 
-/**
- * 同步档案摘要字段并单向镜像到旧计分板（仅兼容外部剧情，不作为真值）。
- * @param {import("@minecraft/server").Player} player
- * @param {QuestState} state
- */
-function syncQuestSummary(player, state) {
-  const profile = getProfile(player);
-  const questDone = state.claimed.length;
-  const current = getCurrentMainQuest(state, QUESTS);
-  const questCurrent = current ? current.id : 0;
-  if (profile.questDone !== questDone || profile.questCurrent !== questCurrent) {
-    profile.questDone = questDone;
-    profile.questCurrent = questCurrent;
-    saveProfile(player, profile);
+function view(q, state, ctx) {
+  const run = state.runs[q.id];
+  const tracked = !state.hidden.includes(q.id);
+  if (state.claimed.includes(q.id)) return { quest: q, status: "claimed", summary: "已完成" };
+  if (!run || (q.type === "main" && q !== main(state))) {
+    const reason = blocked(q, state, ctx);
+    return { quest: q, status: reason ? "locked" : "available", summary: reason || "可接取" };
   }
-  writeMirrorScore(player, "rw", questDone);
-  writeMirrorScore(player, "rwa", questCurrent);
+  const result = q.type === "main" ? stageView(q, run, ctx) : evaluate(q, ctx, run.counts);
+  return { ...result, quest: q, tracked, status: result.done ? "claimable" : "active" };
 }
 
-/**
- * 接受任务（支线可同时接受多个；主线仅当前解锁章节可接受）。
- * @param {import("@minecraft/server").Player} player
- * @param {number} questId
- */
-export function acceptQuest(player, questId) {
-  const quest = getQuest(questId);
-  if (!quest) return false;
-  const state = getQuestState(player);
-  if (!canAcceptQuest(quest, state, QUESTS)) {
-    eventBus.emit("ui:notice", {
-      player,
-      text: state.claimed.includes(quest.id)
-        ? `§7[任务] 【${quest.name}】已完成，无需再接受。`
-        : state.accepted.includes(quest.id)
-          ? `§7[任务] 【${quest.name}】已在进行中。`
-          : `§e[任务] 【${quest.name}】尚未解锁，请先完成前置主线任务。`,
-    });
-    return false;
-  }
-  state.accepted.push(quest.id);
-  saveQuestState(player, state);
-  eventBus.emit("quest:accepted", { player, quest });
-  return true;
-}
-
-/**
- * 发放任务物品奖励（优先进背包，放不下掉落脚边）。
- * @param {import("@minecraft/server").Player} player
- * @param {import("../data/quests.js").QuestDefinition} quest
- */
-function grantQuestItems(player, quest) {
-  const entries = quest.rewards.items ?? [];
-  if (!entries.length) return;
-  const inv = player.getComponent("minecraft:inventory")?.container;
-  for (const entry of entries) {
-    const itemType = ItemTypes.get(entry.item);
-    if (!itemType || entry.amount <= 0) continue;
-    const leftover = inv ? inv.addItem(new ItemStack(itemType, entry.amount)) : undefined;
-    const dropAmount = leftover ? leftover.amount : (inv ? 0 : entry.amount);
-    if (dropAmount > 0) {
-      const { x, y, z } = player.location;
-      spawnItemStacks(player.dimension, { x, y: y + 0.5, z }, itemType, dropAmount);
-    }
-  }
-}
-
-/**
- * 领取任务奖励（需已接受且达成目标）。
- * @param {import("@minecraft/server").Player} player
- * @param {number} questId
- */
-export function claimQuestReward(player, questId) {
-  const quest = getQuest(questId);
-  if (!quest) return false;
-  const state = getQuestState(player);
-  const ctx = getQuestContext(player);
-  if (!isQuestClaimable(quest, ctx, state, QUESTS)) {
-    const status = getQuestStatus(quest, ctx, state, QUESTS);
-    eventBus.emit("ui:notice", {
-      player,
-      text: status === "claimed"
-        ? `§7[任务] 【${quest.name}】奖励已领取过了。`
-        : !state.accepted.includes(quest.id)
-          ? `§e[任务] 请先接受【${quest.name}】，达成目标后才能领取奖励。`
-          : status === "locked"
-            ? `§e[任务] 【${quest.name}】尚未解锁，请先完成前置主线任务。`
-            : `§e[任务] 【${quest.name}】尚未达成：${formatQuestProgress(quest, ctx, state)}`,
-    });
-    return false;
-  }
-
-  state.claimed.push(quest.id);
-  state.accepted = state.accepted.filter((id) => id !== quest.id);
-  if (quest.repeatable) {
-    // 可重复任务：领奖后回到可接受状态，自身进度计数清零重新累计
-    state.claimed = state.claimed.filter((id) => id !== quest.id);
-    if (quest.objective.kind === "kill") state.progress.kills = 0;
-    else if (quest.objective.kind === "kill_mob") delete state.progress.mobKills[questMobKey(quest)];
-  }
-  saveQuestState(player, state);
-  if (quest.rewards.spiritStone) grantCurrency(player, "spiritStone", quest.rewards.spiritStone);
-  if (quest.rewards.gold) grantCurrency(player, "gold", quest.rewards.gold);
-  if (quest.rewards.exp) grantCultivation(player, quest.rewards.exp, true);
-  grantQuestItems(player, quest);
-  eventBus.emit("quest:claimed", { player, quest, rewards: quest.rewards });
-
-  // 主线完成并领奖后，自动解锁并接受下一个主线
-  if (quest.type === "main") {
-    const next = getCurrentMainQuest(state, QUESTS);
-    if (next && !state.accepted.includes(next.id)) {
-      state.accepted.push(next.id);
-      saveQuestState(player, state);
-      eventBus.emit("quest:unlocked", { player, quest: next });
-      eventBus.emit("quest:accepted", { player, quest: next });
-    }
-  }
-  return true;
-}
-
-/**
- * 当前已接受且未领取的任务列表（供任务界面与 HUD 任务进度面板展示）。
- * @param {import("@minecraft/server").Player} player
- */
 export function getAcceptedQuests(player) {
-  return getAcceptedQuestList(getQuestState(player), getQuestContext(player), QUESTS);
+  const state = getQuestState(player), ctx = context(player, state);
+  return active(state).map(q => view(q, state, ctx));
 }
 
-/**
- * 记录一次怪物击杀（仅玩家击杀计数；同时按实体 id 与命名牌名累计）。
- * @param {import("@minecraft/server").Player} player
- * @param {string} [mobTypeId] 被击杀怪物的实体 id
- * @param {string} [mobName] 被击杀怪物的命名牌名（无则为空）
- */
-export function recordQuestKill(player, mobTypeId, mobName) {
-  if (!player?.isValid) return;
+export function questList(player, type) {
+  const state = getQuestState(player), ctx = context(player, state);
+  const list = type === "main" ? catalog.mains : [...catalog.sides.values()]
+    .filter(q => q.published || state.runs[q.id] || state.completed.includes(q.id))
+    .map(q => resolveSide(q.id, state.runs[q.id]?.version));
+  return list.map(q => ({ ...view(q, state, ctx), completed: state.completed.includes(q.id) }));
+}
+
+export function getQuestOverview(player, accepted = getAcceptedQuests(player)) {
   const state = getQuestState(player);
-  state.progress.kills += 1;
-  if (mobTypeId) state.progress.mobKills[mobTypeId] = (state.progress.mobKills[mobTypeId] ?? 0) + 1;
-  if (mobName) {
-    const key = `name:${mobName}`;
-    state.progress.mobKills[key] = (state.progress.mobKills[key] ?? 0) + 1;
-  }
-  saveQuestState(player, state);
-}
-
-/**
- * 重置玩家任务进度（档案重置时联动）。
- * @param {import("@minecraft/server").Player} player
- */
-export function resetQuests(player) {
-  const state = createQuestState();
-  cache.set(player.id, state);
-  saveQuestState(player, state);
-}
-
-/** @param {string} playerId */
-export function unloadQuestState(playerId) {
-  cache.delete(playerId);
-}
-
-/** 初始化任务事件监听 */
-export function initQuestService() {
-  eventBus.on("mob:killed", ({ killer, entity }) => {
-    if (killer?.isValid && killer.typeId === "minecraft:player") recordQuestKill(killer, entity?.typeId, entity?.nameTag);
-  });
-
-  eventBus.on("player:profileRestored", ({ player }) => {
-    if (player?.isValid) resetQuests(player);
-  });
-}
-
-/**
- * 汇总任务概览（供主菜单与 HUD 展示）。
- * @param {import("@minecraft/server").Player} player
- */
-export function getQuestOverview(player) {
-  const state = getQuestState(player);
-  const ctx = getQuestContext(player);
-  const current = getCurrentMainQuest(state, QUESTS);
+  const current = main(state);
   return {
-    current,
-    currentProgress: current ? getQuestProgress(current, ctx, state) : 0,
-    acceptedCount: getAcceptedQuestList(state, ctx, QUESTS).length,
-    claimableCount: QUESTS.filter((q) => isQuestClaimable(q, ctx, state, QUESTS)).length,
-    claimedCount: state.claimed.length,
-    totalCount: QUESTS.length,
+    current, currentProgress: current ? accepted[0]?.summary : "",
+    mainCount: catalog.mains.length, mainDone: catalog.mains.filter(q => state.claimed.includes(q.id)).length,
+    acceptedCount: accepted.length, claimableCount: accepted.filter(v => v.done).length,
+    claimedCount: state.claimed.length + Number(Boolean(state.legacyMain)),
   };
+}
+
+export function acceptQuest(player, id, expected) {
+  const state = getQuestState(player);
+  const q = catalog.sides.get(id);
+  if (!q || (expected !== undefined && expected !== q.version)) return notice(player, "任务已更新，请重新打开");
+  const v = view(q, state, context(player, state));
+  if (v.status !== "available") return notice(player, v.summary);
+  start(player, state, q);
+  return true;
+}
+
+export function abandonQuest(player, id) {
+  const state = getQuestState(player);
+  if (!catalog.sides.has(id) || !state.runs[id]) return false;
+  delete state.runs[id];
+  state.hidden = state.hidden.filter(n => n !== id);
+  if (!state.paused.includes(id)) state.paused.push(id);
+  save(player, state);
+  return true;
+}
+
+export function toggleTracking(player, id) {
+  const state = getQuestState(player);
+  if (!state.runs[id]) return;
+  state.hidden = state.hidden.includes(id) ? state.hidden.filter(n => n !== id) : [...state.hidden, id];
+  save(player, state);
+}
+
+function complete(player, state, q) {
+  const run = state.runs[q.id];
+  if (run.completed) return;
+  run.completed = true;
+  save(player, state);
+  execute(player, q.onComplete);
+}
+
+export function claimQuestReward(player, id) {
+  const state = getQuestState(player);
+  const q = active(state).find(q => q.id === id);
+  if (!q || !view(q, state, context(player, state)).done) return notice(player, "任务未接取或目标未达成");
+  checkRewards(q.rewards);
+  complete(player, state, q);
+  const result = view(q, state, context(player, state));
+  if (!result.done) return notice(player, "目标已变化，请重新确认");
+  withSubmission(player, result.submit, () => {
+    finish(state, q, Date.now());
+    save(player, state);
+  });
+  grantRewards(player, q.rewards);
+  execute(player, q.onClaim);
+  eventBus.emit("quest:claimed", { player, quest: q, rewards: q.rewards });
+  if (q.type === "main" && main(state)) {
+    const next = main(state);
+    eventBus.emit("quest:unlocked", { player, quest: next });
+    if (!state.runs[next.id]) start(player, state, next);
+  }
+  summary(player, state);
+  return true;
+}
+
+export function continueQuest(player, id, input) {
+  const state = getQuestState(player), q = main(state);
+  if (!q || q.id !== id || state.runs[id].stage !== input.stage) return;
+  driveStory(player, state, q, () => save(player, state), input);
+}
+
+export function recordQuestEvent(player, event) {
+  if (!player?.isValid || player.typeId !== "minecraft:player") return;
+  const state = getQuestState(player);
+  let changed = false;
+  for (const q of active(state)) {
+    const run = state.runs[q.id];
+    const goals = q.type === "side" ? q.objectives : stageOf(q, run)?.objectives;
+    if (goals && countEvent(goals, run, event)) changed = true;
+  }
+  if (changed) save(player, state);
+}
+
+export function tickQuests(player) {
+  const state = getQuestState(player);
+  for (const q of catalog.automatic) {
+    if (!state.runs[q.id] && !state.paused.includes(q.id)
+        && !state.claimed.includes(q.id) && !blocked(q, state, context(player, state))) start(player, state, q);
+  }
+  recordQuestEvent(player, { kind: "online_time" });
+  const current = main(state);
+  if (current) driveStory(player, state, current, () => save(player, state));
+  for (const v of getAcceptedQuests(player)) if (v.done) complete(player, state, v.quest);
+}
+
+export function resetQuests(player) {
+  if (catalog.error) throw new Error(catalog.error);
+  cache.delete(player.id);
+  save(player, migrate(null, catalog.sides));
+  getQuestState(player);
+}
+
+export function unloadQuestState(id) {
+  cache.delete(id);
+}
+
+export function initQuestService() {
+  initQuestStore();
+  eventBus.on("quest:changed", () => {
+    for (const p of world.getPlayers()) getQuestState(p);
+  });
+  eventBus.on("player:profileRestored", ({ player }) => summary(player, getQuestState(player)));
+  eventBus.on("mob:killed", ({ killer, mob, name }) =>
+    recordQuestEvent(killer, { kind: "kill_mob", mob, name }));
+  eventBus.on("combat:damage", ({ player, amount }) => recordQuestEvent(player, { kind: "damage", amount }));
+  eventBus.on("craft:produced", ({ player, item, amount }) => recordQuestEvent(player, { kind: "craft", item, amount }));
+  world.afterEvents.playerBreakBlock.subscribe(({ player, brokenBlockPermutation }) =>
+    recordQuestEvent(player, { kind: "break_block", block: brokenBlockPermutation.type.id }));
+  world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) =>
+    recordQuestEvent(player, { kind: "place_block", block: block.typeId }));
+  world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) =>
+    recordQuestEvent(source, { kind: "consume", item: itemStack.typeId }));
+  world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) =>
+    recordQuestEvent(player, { kind: "interact", name: target.nameTag, mob: target.typeId }));
 }

@@ -1,9 +1,9 @@
 import { system } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { menu, text, int, toggle, pick, confirm } from "./form-controls.js";
 import { eventBus } from "../core/event-bus.js";
 import { CRAFT_ANIMATIONS, CRAFT_DIMENSIONS } from "../data/crafting.js";
 import { showCraftGuide } from "./crafting-view.js";
-import { showForm, showSchemaModal } from "./form-engine.js";
+import { showSchemaModal } from "./form-engine.js";
 
 function request(player, action, data = {}) {
   let result;
@@ -12,16 +12,6 @@ function request(player, action, data = {}) {
   return result;
 }
 
-async function menu(player, title, body, options, allowBack = true) {
-  const form = new ActionFormData().title(title).body(body);
-  for (const option of options) form.button(option);
-  const back = allowBack && !options.includes("返回") && !options.includes("取消");
-  if (back) form.button("§7返回");
-  const selection = (await showForm(player, form))?.selection;
-  return selection === options.length ? undefined : selection;
-}
-
-const text = (key, label, defaultValue = "") => ({ key, label, type: "text", required: true, defaultValue });
 const dimensionHint = "§7维度 1 主世界（默认） / 2 地狱 / 3 末地§r";
 function coords(p) {
   if (!p) return "";
@@ -54,21 +44,13 @@ function animations(data) {
 }
 
 
-export { menu, request, text, coords, position, dimensionHint, showSchemaModal };
-export const int = (key, label, defaultValue, min = 0, max = 2147483647) =>
-  ({ key, label, defaultValue, min, max, type: "int", required: true });
-export const toggle = (key, label, defaultValue = false) => ({ key, label, defaultValue, type: "toggle" });
-export const pick = (key, label, options, defaultValue = 0) => ({ key, label, type: "dropdown", options, defaultValue });
+export { menu, int, toggle, pick, confirm, request, text, coords, position, dimensionHint, showSchemaModal };
 export const fmt = n => Number(n.toFixed(2));
 export const title = station => station.name || station.id;
 export function nextId(list, prefix) {
   let n = 1;
   while (list.some(s => s.id === prefix + n)) n++;
   return prefix + n;
-}
-
-export async function confirm(player, body, action = "确认删除") {
-  return await menu(player, "请确认", body, ["返回", "§c" + action]) === 1;
 }
 
 export async function animationForm(player, choices, previewOnly = false) {

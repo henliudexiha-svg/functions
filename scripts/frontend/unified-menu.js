@@ -162,7 +162,7 @@ export async function openUnifiedMenu(player) {
       `§c生命: §f${profile.hp}/${stats?.final.maxHealth ?? 200}  §3灵力: §f${profile.mana}/${stats?.final.maxMana ?? 0}`,
       `§b灵石: §f${profile.spiritStone}  §e耀金: §f${profile.gold}`,
       `§7第 §a${time.day} §7天 · ${weather.label}§r`,
-      `§d任务: §f${questOverview.totalCount === 0 ? "暂无任务" : questOverview.current?.name ?? "主线已全部完成"}`
+      `§d任务: §f${questOverview.mainCount === 0 ? "暂无主线" : questOverview.current?.name ?? "主线已全部完成"}`
         + (questOverview.claimableCount > 0 ? ` §a★${questOverview.claimableCount}个可领取` : ""),
     ].join("\n");
 

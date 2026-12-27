@@ -1,155 +1,89 @@
-import { ActionFormData } from "@minecraft/server-ui";
 import {
-  acceptQuest, claimQuestReward, getAcceptedQuests, getQuestContext,
-  getQuestOverview, getQuestState,
+  abandonQuest, acceptQuest, claimQuestReward, continueQuest, getAcceptedQuests,
+  getQuestOverview, questList, toggleTracking,
 } from "../backend/quest-service.js";
-import {
-  canAcceptQuest, formatQuestProgress, formatQuestRewards, formatQuestType, getQuestStatus,
-} from "../backend/quest-rules.js";
-import { QUESTS } from "../data/quests.js";
-import { showForm } from "./form-engine.js";
+import { formatQuestRewards, formatQuestType, objectiveLabel } from "../backend/quest-rules.js";
+import { confirm, menu } from "./form-controls.js";
 
-/**
- * 任务系统前端表单（主菜单子入口）。
- * 主线任务完成并领奖后才解锁下一个；支线任务可同时接受多个。
- * 「已接受任务」页汇总当前进行中任务的进度；HUD 可切换任务进度面板常驻显示。
- */
+const labels = { locked: "§8未解锁", active: "§e进行中", available: "§b可接取", claimable: "§a★ 可领取", claimed: "§7已完成" };
+const button = v => labels[v.status] + " §f" + v.quest.name + (v.status === "active" ? "\n§7" + v.summary : "");
 
-const STATUS_LABELS = Object.freeze({
-  locked: "§8未解锁",
-  active: "§e进行中",
-  claimable: "§a可领取",
-  claimed: "§7已完成",
-});
-
-/**
- * @param {import("../data/quests.js").QuestDefinition} quest
- * @param {import("../backend/quest-rules.js").QuestContext} ctx
- * @param {import("../backend/quest-rules.js").QuestState} state
- * @param {import("../backend/quest-rules.js").QuestStatus} status
- */
-function questButtonLabel(quest, ctx, state, status) {
-  if (status === "claimed") return `§a✔ ${quest.name}§7（已完成）`;
-  if (status === "locked") return `§8✖ ${quest.name}（未解锁）`;
-  if (status === "claimable") return `§e★ ${quest.name}§a（可领取）`;
-  if (state.accepted.includes(quest.id)) return `§f${quest.name}§7（进行中 ${formatQuestProgress(quest, ctx, state)}）`;
-  return `§f${quest.name}§8（可接受）`;
+async function story(player, q, stage) {
+  if (stage.type === "dialogue") {
+    for (const line of stage.text) {
+      if (await menu(player, stage.speaker || q.name, line, ["继续"]) !== 0) return;
+    }
+  } else if (stage.type === "choice") {
+    const choice = await menu(player, q.name, stage.text || "请做出选择", stage.options.map(o => o.text));
+    if (choice === undefined) return;
+    return continueQuest(player, q.id, { stage: stage.id, choice });
+  } else if (!await confirm(player, "确认上交当前阶段所需物品？", "上交")) return;
+  continueQuest(player, q.id, { stage: stage.id });
 }
 
-/** 打开任务系统主界面 */
-/** @param {import("@minecraft/server").Player} player */
+async function detail(player, v) {
+  const q = v.quest;
+  const body = [q.description, v.summary];
+  if (q.repeatable) body.push("可重复接取 · 冷却 " + (q.cooldown ?? 0) + " 秒");
+  if (v.rows) {
+    for (const r of v.rows) body.push((r.done ? "§a✔ " : "§7○ ") + r.text);
+  } else if (q.type === "side") {
+    body.push(q.mode === "any" ? "任一目标" : "全部目标");
+    for (const o of q.objectives) body.push(objectiveLabel(o) + " " + (o.operator || "×") + " " + o.target);
+  }
+  body.push("§e奖励：" + formatQuestRewards(q.rewards));
+  const actions = [];
+  if (v.status === "available") actions.push(["接取任务", () => acceptQuest(player, q.id, q.version)]);
+  if (v.manual) actions.push([v.rows ? "上交物品" : "继续剧情", () => story(player, q, v.stage)]);
+  if (v.done) actions.push([v.submit?.size ? "上交物品并领奖" : "领取奖励", () => claimQuestReward(player, q.id)]);
+  if (v.tracked !== undefined) {
+    actions.push([v.tracked ? "取消 HUD 追踪" : "开启 HUD 追踪", () => toggleTracking(player, q.id)]);
+    if (q.type === "side") actions.push(["放弃任务", async () => {
+      if (await confirm(player, "清除本次进度，停止自动接取，直到你手动重接。", "放弃")) abandonQuest(player, q.id);
+    }]);
+  }
+  const i = await menu(player, formatQuestType(q) + " · " + q.name, body.join("\n"), actions.map(a => a[0]));
+  if (i !== undefined) await actions[i][1]();
+}
+
+function rows(player, section) {
+  if (section === 0) return getAcceptedQuests(player);
+  if (section === 1) return questList(player, "main");
+  const sides = questList(player, "side");
+  if (section === 2) return sides.filter(v => v.quest.published || v.tracked !== undefined);
+  return [...questList(player, "main"), ...sides].filter(v => v.completed);
+}
+
+const sections = ["当前任务", "主线任务", "支线任务", "已完成任务"];
+async function browse(player, section) {
+  const key = section === 1 ? "chapterName" : "category";
+  let group;
+  if (section === 1 || section === 2) {
+    const groups = [...new Set(rows(player, section).map(v => v.quest[key]))];
+    if (groups.length) {
+      const i = await menu(player, sections[section], "选择分类", ["全部", ...groups]);
+      if (i === undefined) return;
+      group = groups[i - 1];
+    }
+  }
+  while (player.isValid) {
+    const list = rows(player, section).filter(v => !group || v.quest[key] === group);
+    const i = await menu(player, group || sections[section], list.length ? "选择任务查看详情" : "暂无任务", list.map(button));
+    if (i === undefined) return;
+    await detail(player, list[i]);
+  }
+}
+
 export async function openQuestMenu(player) {
   while (player.isValid) {
-    const overview = getQuestOverview(player);
+    const o = getQuestOverview(player);
     const body = [
-      ...(overview.totalCount > 0 ? [
-        overview.current
-          ? `§6当前主线: §f${overview.current.name}§7（${overview.currentProgress}/${overview.current.objective.target}）`
-          : "§6主线任务已全部完成！",
-      ] : []),
-      `§7已接受: §f${overview.acceptedCount} 个  §7已完成: §f${overview.claimedCount}/${overview.totalCount}`
-        + (overview.claimableCount > 0 ? `  §a★ 可领取 ${overview.claimableCount} 个` : ""),
-    ].join("\n");
-    const form = new ActionFormData()
-      .title("§d༺§f任务§b系统§d༻")
-      .body(body)
-      .button(`§a已接受任务（${overview.acceptedCount}）`)
-      .button("§6主线任务")
-      .button("§b支线任务")
-      .button("§7关闭");
-    const res = await showForm(player, form);
-    if (!res || res.canceled || res.selection === undefined || res.selection === 3) return;
-    let back;
-    if (res.selection === 0) back = await openAcceptedQuests(player);
-    else back = await openQuestList(player, res.selection === 1 ? "main" : "side");
-    if (!back) return;
+      o.current ? "§6" + o.current.chapterName + " · " + o.current.name : o.mainCount ? "主线已全部完成" : "暂无主线",
+      "主线进度 " + o.mainDone + "/" + o.mainCount, "进行中 " + o.acceptedCount + " · 可领奖 " + o.claimableCount,
+      "已完成一次性任务 " + o.claimedCount,
+    ];
+    const i = await menu(player, "任务中心", body.join("\n"), sections);
+    if (i === undefined) return;
+    await browse(player, i);
   }
-}
-
-/**
- * 已接受任务列表（主线在前，支线按接受顺序）。返回 true 表示返回任务主界面。
- * @param {import("@minecraft/server").Player} player
- */
-async function openAcceptedQuests(player) {
-  while (player.isValid) {
-    const accepted = getAcceptedQuests(player);
-    const form = new ActionFormData()
-      .title("§a已接受任务")
-      .body(accepted.length
-        ? "§7以下是当前进行中的任务，达成目标后可领取奖励。"
-        : "§7暂无已接受任务，请到主线/支线列表中接受任务。");
-    for (const { quest, progress, status } of accepted) {
-      const typeLabel = quest.type === "main" ? "§6主线" : "§b支线";
-      form.button(status === "claimable"
-        ? `${typeLabel} §e★ ${quest.name}§a（可领取）`
-        : `${typeLabel} §f${quest.name}§7（${progress}/${quest.objective.target}）`);
-    }
-    form.button("§7返回");
-    const res = await showForm(player, form);
-    if (!res || res.canceled || res.selection === undefined) return false;
-    if (res.selection >= accepted.length) return true;
-    const back = await openQuestDetail(player, accepted[res.selection].quest);
-    if (!back) return false;
-  }
-  return false;
-}
-
-/**
- * 任务分类列表。返回 true 表示返回任务主界面，false 表示整体退出。
- * @param {import("@minecraft/server").Player} player
- * @param {import("../data/quests.js").QuestType} type
- */
-async function openQuestList(player, type) {
-  while (player.isValid) {
-    const state = getQuestState(player);
-    const ctx = getQuestContext(player);
-    const quests = QUESTS.filter((q) => q.type === type);
-    const form = new ActionFormData()
-      .title(type === "main" ? "§6主线任务" : "§b支线任务");
-    for (const quest of quests) {
-      form.button(questButtonLabel(quest, ctx, state, getQuestStatus(quest, ctx, state, QUESTS)));
-    }
-    form.button("§7返回");
-    const res = await showForm(player, form);
-    if (!res || res.canceled || res.selection === undefined) return false;
-    if (res.selection >= quests.length) return true;
-    const back = await openQuestDetail(player, quests[res.selection]);
-    if (!back) return false;
-  }
-  return false;
-}
-
-/**
- * 任务详情：接受任务 / 领取奖励。返回 true 表示返回列表，false 表示整体退出。
- * @param {import("@minecraft/server").Player} player
- * @param {import("../data/quests.js").QuestDefinition} quest
- */
-async function openQuestDetail(player, quest) {
-  const state = getQuestState(player);
-  const ctx = getQuestContext(player);
-  const status = getQuestStatus(quest, ctx, state, QUESTS);
-  const accepted = state.accepted.includes(quest.id);
-  const acceptable = canAcceptQuest(quest, state, QUESTS);
-  const statusText = status === "active" && !accepted ? "§e可接受" : STATUS_LABELS[status];
-  const body = [
-    `§7${quest.description}`,
-    "",
-    `§f任务类型: ${quest.type === "main" ? "§6主线" : "§b支线"}`,
-    `§f目标进度: ${formatQuestProgress(quest, ctx, state)}`,
-    `§f任务奖励: §e${formatQuestRewards(quest.rewards)}`,
-    `§f当前状态: ${statusText}`,
-  ].join("\n");
-  const form = new ActionFormData()
-    .title(`${formatQuestType(quest)}·${quest.name}`)
-    .body(body);
-  if (status === "claimable") form.button("§a领取奖励");
-  else if (acceptable) form.button("§b接受任务");
-  form.button("§7返回");
-  const res = await showForm(player, form);
-  if (!res || res.canceled || res.selection === undefined) return false;
-  if (res.selection === 0) {
-    if (status === "claimable") claimQuestReward(player, quest.id);
-    else if (acceptable) acceptQuest(player, quest.id);
-  }
-  return true;
 }

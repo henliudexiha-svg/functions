@@ -1,3 +1,4 @@
+import { openQuestEditor } from "./quest-editor.js";
 import { ItemTypes } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { eventBus } from "../core/event-bus.js";
@@ -395,7 +396,11 @@ export async function openDefinitionEditor(player, category) {
   if (category) return openCategory(player, category);
   const keys = /** @type {Category[]} */ (Object.keys(CATEGORIES));
   while (player.isValid) {
-    const selection = await choose(player, "玩法定义编辑器", [...keys.map((key) => CATEGORIES[key].title), "关闭"]);
+    const selection = await choose(player, "玩法定义编辑器", [...keys.map((key) => CATEGORIES[key].title), "任务编辑器", "关闭"]);
+    if (selection === keys.length) {
+      await openQuestEditor(player);
+      continue;
+    }
     if (selection === undefined || !keys[selection]) return;
     await openCategory(player, keys[selection]);
   }

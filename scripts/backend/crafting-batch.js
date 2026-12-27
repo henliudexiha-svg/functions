@@ -138,6 +138,7 @@ export function stepBatch(store, state, players, budget) {
       save({ pending: "drop/" + b.spawned });
       dimension.spawnItem(stack, { x: work.x + 0.5, y: work.y + (b.charge === undefined ? 1.15 : 2.15), z: work.z + 0.5 });
       save({ drops: rest, products, moreProducts, spawned: b.spawned + 1, pending: null });
+      if (player && g.side === "success") eventBus.emit("craft:produced", { player, item: stack.typeId, amount });
     }
   }
   if (b.drops?.length === 0 && b.commandIndex === commands.length) {

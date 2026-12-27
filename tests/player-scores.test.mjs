@@ -17,13 +17,13 @@ const hook = registerHooks({ resolve(name, ctx, next) {
   if (result.url.includes("/scripts/")) result.url += "?scores";
   return result;
 } });
-const { world, system } = await import("@minecraft/server");
+const { world, system, ItemTypes } = await import("@minecraft/server");
 const { getProfile, unloadProfile, saveProfile, resetProfile, saveProgressSnapshot, restoreProgressSnapshot } =
   await import("../scripts/backend/player-state.js");
 const { initPlayerScores } = await import("../scripts/backend/player-scores.js");
 function properties() {
   const data = new Map();
-  return { getDynamicProperty: k => data.get(k), setDynamicProperty: (k, v) => data.set(k, v) };
+  return { getDynamicPropertyIds: () => [...data.keys()], getDynamicProperty: k => data.get(k), setDynamicProperty: (k, v) => data.set(k, v) };
 }
 const listeners = {};
 const events = new Proxy({}, { get: (_, k) => ({ subscribe(fn) { (listeners[k] ??= []).push(fn); } }) });
@@ -46,7 +46,8 @@ function sync(player) {
 }
 const stored = p => JSON.parse(p.getDynamicProperty("gold:profile_v2"));
 assert.ok(listeners.worldLoad.includes(initPlayerScores));
-initPlayerScores();
+ItemTypes.getAll = () => [];
+for (const load of listeners.worldLoad) load();
 
 test("空世界自动建表，初始化幂等，编号沿用旧世界计数器", () => {
   world.setDynamicProperty("gold:next_uid", 18);
